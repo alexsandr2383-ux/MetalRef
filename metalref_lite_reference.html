@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>MetalRef Lite — Справочник по видам резьб</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="description" content="Онлайн-калькулятор резьб MetalRef: метрические, дюймовые, трубные, трапецеидальные, конические и буровые резьбы. Расчёт диаметров, допусков по ГОСТ, подбор свёрл.">
+<meta name="keywords" content="калькулятор резьб, метрическая резьба, дюймовая резьба, трубная резьба, ГОСТ 24705, ISO 724, допуски резьб, свёрла под резьбу, трапецеидальная резьба, коническая резьба">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500;700;800&family=Inter:wght@500;700;800&family=Courier+Prime:wght@400;700&family=Nunito:wght@600;700;800&display=swap');
+/* ── ТЕМЫ ── */
+:root {
+  --bg:       #0e0a04;
+  --bg2:      #181208;
+  --bg3:      #201808;
+  --border:   #3e2e10;
+  --gold:     #f0b830;
+  --gold2:    #ffe060;
+  --muted:    #b08840;
+  --red:      #e02800;
+  --red2:     #ff4020;
+  --steel:    #58aee8;
+  --steel2:   #90d0ff;
+  --text:     #f8f0d8;
+  --text2:    #e0c888;
+  --ok:       #30d868;
+  --ok2:      #58ff90;
+  --warn:     #f09830;
+  --input-bg: #0a0602;
+  --card-bg:  #1a1408;
+  --tab-bg:   #120e04;
+  --sbg:      rgba(0,0,0,.55);
+  --profile:  #040200;
+  --hdr-h:    50px;
+  /* font tokens — changed by setFont() */
+  --font:     'Roboto Mono','Courier New',monospace;
+  --font-ui:  'Roboto Mono','Courier New',monospace;
+  --fsize-base: 18px;
+  --fsize-val:  1.75rem;
+  --fsize-lbl:  .72rem;
+  --fsize-tab:  .65rem;
+  --fsize-btn:  1rem;
+}
+[data-theme="light"] {
+  --bg:       #f2ede0;
+  --bg2:      #ffffff;
+  --bg3:      #f7f2e6;
+  --border:   #cdb878;
+  --gold:     #a06800;
+  --gold2:    #7a4c00;
+  --muted:    #8a6828;
+  --red:      #c42000;
+  --red2:     #e03000;
+  --steel:    #1060a0;
+  --steel2:   #004890;
+  --text:     #180e00;
+  --text2:    #4a3010;
+  --ok:       #006820;
+  --ok2:      #005018;
+  --warn:     #b84800;
+  --input-bg: #fffcf4;
+  --card-bg:  #fdf8ec;
+  --tab-bg:   #f4efe2;
+  --sbg:      rgba(0,0,0,.12);
+  --profile:  #f8f4e6;
+  --hdr-h:    50px;
+}
+
+/* ── BASE ── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,select,input,[onclick],.main-tab,.tab,.ref-toggle,.search-btn,.search-match{touch-action:manipulation}
+/* overflow-x:clip — единственный способ обрезать горизонтальный скролл
+   не создавая scroll container, который ломает position:sticky */
+html{font-size:var(--fsize-base);overflow-x:hidden;overflow-x:clip}
+/* overflow-x:clip — не создаёт scroll container в отличие от hidden.
+   hidden — fallback для Safari < 15.4. clip работает в Safari 15.4+, Chrome 90+, FF 81+ */
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-weight:500;min-height:100vh;-webkit-font-smoothing:antialiased}
+.clip-wrap,.main-section{overflow-x:hidden;overflow-x:clip}
+
+/* ── HEADER ── */
+/* Строгие правила для sticky:
+   НЕТ box-shadow — создаёт compositing layer → шапка "уезжает"
+   НЕТ width/max-width — sticky сам занимает ширину родителя
+   НЕТ transform — создаёт stacking context                    */
+.hdr{
+  background:var(--bg2);
+  border-bottom:3px solid var(--gold);
+  padding:8px 14px;
+  display:flex;align-items:center;
+  position:-webkit-sticky;position:sticky;
+  top:0;z-index:200;
+  transition:background .3s,border-color .3s;
+}
+.hdr-logo{flex-shrink:0;margin-right:10px}
+.hdr-text{flex:1;min-width:0;overflow:hidden;margin-right:8px}
+.hdr-text h1{font-size:1rem;letter-spacing:2px;color:var(--gold2);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-text p{font-size:.58rem;letter-spacing:1.5px;color:var(--muted);margin-top:1px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-btn{
+  flex-shrink:0;background:var(--bg3);border:2px solid var(--border);
+  border-radius:22px;padding:6px 10px;cursor:pointer;
+  font-family:var(--font);font-size:.65rem;letter-spacing:1px;font-weight:700;
+  color:var(--text2);display:flex;align-items:center;
+  transition:color .2s,background .2s,border-color .2s;white-space:nowrap;margin-left:6px;
+}
+.theme-btn .ico{margin-right:5px;font-size:.95rem}
+.theme-btn:hover{border-color:var(--gold);color:var(--gold)}
+#fontIco{font-family:var(--font);font-size:.82rem;font-weight:800;letter-spacing:0}
+
+@media(max-height:500px) and (orientation:landscape){
+  .hdr{display:none}
+}
+
+/* ── MAIN SECTION TABS ── */
+/* Те же правила: НЕТ box-shadow, НЕТ width/max-width */
+.main-tabs{
+  display:flex;flex-wrap:wrap;
+  background:var(--bg2);border-bottom:2px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;
+  position:-webkit-sticky;position:sticky;
+  top:var(--hdr-h);z-index:190;
+  transition:background .3s;
+}
+@media(max-height:500px) and (orientation:landscape){.main-tabs{top:0;flex-wrap:nowrap}}
+.main-tabs::-webkit-scrollbar{display:none}
+.main-tab{
+  padding:9px 12px;font-size:var(--fsize-tab);letter-spacing:.5px;font-weight:800;
+  cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;
+  margin-bottom:-2px;transition:color .2s,border-color .2s;white-space:nowrap;flex-shrink:0;font-family:var(--font);
+}
+.main-tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.main-tab:hover:not(.active){color:var(--text2)}
+.main-section{display:none}
+.main-section.active{display:block}
+
+/* ── LAYOUT ── */
+.main{
+  max-width:1140px;margin:0 auto;
+  padding:20px 16px 80px;
+  display:grid;
+  grid-template-columns:minmax(0,360px) minmax(0,1fr);
+  gap:20px;
+}
+/* Книжная ориентация: одна колонка */
+@media(max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr);padding:12px 10px 90px}
+}
+/* Альбомная на низких экранах */
+@media(max-height:500px) and (orientation:landscape){
+  .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 10px 70px;gap:10px}
+}
+
+/* ── PANEL ── */
+/* ВАЖНО: убраны transition и box-shadow с .panel —
+   в Яндекс Браузере они создают compositing layer который
+   ломает нативный <select> dropdown внутри панели. */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:visible;min-width:0}
+/* clip only the top header strip to get rounded corners there */
+.ph{border-radius:9px 9px 0 0;overflow:hidden}
+.ph{background:var(--bg3);border-bottom:1px solid var(--border);padding:12px 18px;font-size:.75rem;letter-spacing:3px;font-weight:800;color:var(--gold);text-transform:uppercase;transition:background .3s;overflow-wrap:break-word;word-break:break-word}
+.pb{padding:18px}
+
+/* ── FIELDS ── */
+.field{margin-bottom:16px;position:relative}
+.field label{display:block;font-size:var(--fsize-lbl);letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase}
+.field select{
+  width:100%;background:var(--input-bg);border:2px solid var(--border);
+  color:var(--text);padding:13px 14px;border-radius:8px;
+  font-family:var(--font);font-size:max(1rem, 16px);font-weight:600;
+  cursor:pointer;min-height:44px;
+  /* НЕ убираем appearance — иначе iOS/Android не открывают нативный picker */
+  /* font-size >= 16px — иначе iOS зумирует страницу при фокусе */
+  transition:border-color .2s,box-shadow .2s,background .3s,color .3s;
+}
+.field input{
+  width:100%;background:var(--input-bg);border:2px solid var(--border);
+  color:var(--text);padding:13px 14px;border-radius:8px;
+  font-family:var(--font);font-size:1rem;font-weight:600;
+  -webkit-appearance:none;appearance:none;cursor:pointer;min-height:44px;
+  transition:border-color .2s,box-shadow .2s,background .3s,color .3s;
+}
+.field select:focus,.field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,184,48,.15)}
+.field select option{background:var(--input-bg);color:var(--text)}
+
+hr.div{border:none;border-top:1px solid var(--border);margin:16px 0}
+
+/* ── CALCULATE BTN ── */
+.btn{
+  width:100%;padding:16px;background:var(--red);color:#fff8e0;
+  border:none;border-radius:8px;font-family:var(--font);
+  font-size:var(--fsize-btn);font-weight:800;letter-spacing:3px;cursor:pointer;
+  box-shadow:0 4px 16px rgba(224,40,0,.35);transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.btn:hover{background:var(--red2);box-shadow:0 7px 24px rgba(224,40,0,.5)}
+.btn:active{box-shadow:0 2px 8px rgba(224,40,0,.3)}
+/* .btn.hidden-after-calc removed in v4.1 */
+
+@media(max-height:500px) and (orientation:landscape){
+  .btn{padding:10px;font-size:.8rem;letter-spacing:2px}
+}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:2px solid var(--border);background:var(--tab-bg);overflow-x:auto;scrollbar-width:none;transition:background .3s}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:13px 15px;font-size:var(--fsize-tab);letter-spacing:.5px;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;white-space:nowrap;flex-shrink:0;font-family:var(--font)}
+.tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.tab:hover:not(.active){color:var(--text2)}
+.tc{display:none;padding:18px}
+.tc.active{display:block}
+
+/* ── RESULT CARDS ── */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.rcard{background:var(--card-bg);border:2px solid var(--border);border-radius:8px;padding:14px;transition:background .3s,border-color .3s}
+.rcard.hi1{border-color:var(--gold)}
+.rcard.hi2{border-color:var(--steel)}
+.rlabel{font-size:.7rem;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.rval{font-size:var(--fsize-val);font-weight:800;color:var(--gold2);line-height:1.1;word-break:break-all;overflow-wrap:break-word}
+.rval.st{color:var(--steel2)}
+.rval.gn{color:var(--ok2)}
+.rsub{font-size:.74rem;font-weight:600;color:var(--muted);margin-top:4px}
+
+/* ── SECTION TITLE ── */
+.stitle{font-size:.74rem;letter-spacing:3px;font-weight:800;color:var(--gold);margin:6px 0 12px;text-transform:uppercase;border-left:3px solid var(--gold);padding-left:10px}
+
+/* ── TABLES ── */
+.twrap{overflow-x:auto;border-radius:6px}
+.rt{width:100%;border-collapse:collapse;min-width:280px}
+.rt th{background:var(--bg3);color:var(--gold);font-size:.75rem;font-weight:800;letter-spacing:1.5px;padding:11px 14px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;transition:background .3s}
+.rt td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text);font-size:.95rem;font-weight:600;transition:background .3s,color .3s}
+.rt tr:last-child td{border-bottom:none}
+.rt tr:hover td{background:var(--card-bg)}
+.rt td.n{color:var(--steel2);font-weight:800;font-size:1rem}
+.rt td.g{color:var(--gold2);font-weight:800;font-size:1rem}
+.rt td.ok{color:var(--ok2);font-weight:800;font-size:1rem}
+.rt td.w{color:var(--warn);font-weight:800}
+
+/* ── THREAD DESIGNATION ── */
+#threadDes,#threadDesInch,#threadDesPipe,#threadDesTrap,#threadDesCon,#threadDesDrill{font-size:1.4rem;font-weight:800;margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;color:var(--gold2);overflow-wrap:break-word;word-break:break-word}
+#threadDes > *,#threadDesInch > *,#threadDesPipe > *,#threadDesTrap > *,#threadDesCon > *,#threadDesDrill > *{margin-right:10px;margin-bottom:4px}
+.badge{display:inline-block;padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:800;letter-spacing:1px}
+.bm{background:#082008;color:var(--ok2);border:2px solid #1a4818}
+.bi{background:#081828;color:#80b8ff;border:2px solid #183870}
+.bp{background:#281000;color:var(--gold);border:2px solid #503000}
+.bt{background:#180828;color:#e080ff;border:2px solid #381060}
+.bc{background:#001828;color:#40c8ff;border:2px solid #004060}
+[data-theme="light"] .bm{background:#d0f0d0;color:#004820;border-color:#50b050}
+[data-theme="light"] .bi{background:#d0e8ff;color:#003890;border-color:#50a0e0}
+[data-theme="light"] .bp{background:#fff0c0;color:#6a3800;border-color:#c09020}
+[data-theme="light"] .bt{background:#f0d0ff;color:#380870;border-color:#a050c0}
+[data-theme="light"] .bc{background:#d0f0ff;color:#003858;border-color:#40a0c8}
+
+/* ── INFO BOX ── */
+.ibox{background:var(--bg3);border-left:4px solid var(--gold);padding:14px 16px;border-radius:0 8px 8px 0;margin-top:14px;font-size:.88rem;font-weight:600;line-height:1.9;color:var(--text2);transition:background .3s}
+.ibox b{color:var(--gold2)}
+.ibox.warn{border-left-color:var(--warn)}
+.ibox.ok{border-left-color:var(--ok)}
+
+/* ── COLLAPSIBLE СПРАВКА ── */
+.ref-toggle{
+  display:flex;align-items:center;cursor:pointer;
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:10px 14px;margin-top:14px;font-size:.8rem;letter-spacing:2px;
+  font-weight:800;color:var(--text2);transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.ref-toggle > *{margin-right:8px}
+.ref-toggle:hover{border-color:var(--gold);color:var(--gold)}
+.ref-toggle .arr{transition:color .2s;font-size:.9rem;display:inline-block}
+.ref-toggle.open .arr{color:var(--gold)}
+.ref-body{display:none;margin-top:6px}
+.ref-body.open{display:block}
+
+/* ── NO RESULT ── */
+.nores{text-align:center;padding:52px 20px;color:var(--muted);font-size:.92rem;font-weight:700;letter-spacing:2px;line-height:2.2}
+.nores-ico{font-size:3rem;display:block;margin-bottom:12px;opacity:.5}
+
+/* ── DIAGRAM ── */
+.profile-svg{display:block;width:100%;height:auto;border-radius:6px}
+
+/* ── SEARCH BOX ── */
+.search-box{
+  background:var(--bg3);border:2px solid var(--steel);border-radius:10px;
+  padding:14px 16px;margin-bottom:18px;
+}
+.search-box .search-title{font-size:.78rem;letter-spacing:2px;font-weight:800;color:var(--steel2);margin-bottom:12px;text-transform:uppercase}
+.search-row{display:flex;flex-wrap:wrap;align-items:flex-end}
+.search-row > *{margin-right:10px;margin-bottom:8px}
+.search-row .field{margin-bottom:0;flex:1;min-width:120px}
+.search-btn{
+  background:var(--steel);border:none;border-radius:8px;
+  color:#001828;font-family:var(--font);font-size:.8rem;font-weight:800;
+  letter-spacing:2px;padding:13px 18px;cursor:pointer;white-space:nowrap;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;flex-shrink:0;
+}
+.search-btn:hover{background:var(--steel2)}
+.search-results{margin-top:12px}
+.search-match{
+  background:var(--card-bg);border:2px solid var(--steel);border-radius:8px;
+  padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.search-match:hover{border-color:var(--gold);background:var(--bg3)}
+.search-match .sm-name{font-weight:800;color:var(--gold2);font-size:1rem}
+.search-match .sm-info{font-size:.8rem;color:var(--muted);margin-top:4px}
+.search-match .sm-delta{font-size:.78rem;color:var(--warn);margin-top:2px}
+.search-no{color:var(--warn);font-size:.88rem;padding:10px 0;font-weight:700}
+
+/* ── GOST BADGE ── */
+.gost-badge{
+  display:inline-block;background:var(--bg3);border:1px solid var(--muted);
+  border-radius:14px;padding:3px 11px;font-size:.68rem;letter-spacing:1.5px;
+  font-weight:800;color:var(--muted);margin-left:10px;vertical-align:middle;
+}
+
+/* ── MOBILE STICKY BTN ── */
+.mob-btn{
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  padding:10px 16px 14px;background:var(--bg2);
+  border-top:2px solid var(--gold);z-index:150;
+  transition:background .3s;
+}
+@media(max-width:840px){
+  .desk-btn{display:none}
+  /* Floating button — как в альбомной ориентации */
+  .mob-btn{
+    display:block;
+    left:auto;right:16px;bottom:16px;
+    width:auto;padding:0;
+    background:transparent;border:none;
+    border-top:none;
+  }
+  .mob-btn .btn{
+    padding:12px 22px;font-size:.78rem;letter-spacing:1.5px;
+    border-radius:10px;box-shadow:0 3px 16px rgba(224,40,0,.45);
+    width:auto;
+  }
+  /* Больше не нужен padding-bottom под полноширокую панель */
+  .pb{padding-bottom:72px}
+  .tc{padding-bottom:72px}
+}
+@media(min-width:841px){
+  .mob-btn{display:none}
+  .desk-btn{display:block}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .mob-btn{
+    right:12px;bottom:12px;
+  }
+  .mob-btn .btn{
+    padding:10px 18px;font-size:.75rem;letter-spacing:1.5px;
+  }
+}
+
+/* ── REFERENCE SECTION ── */
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;padding:16px}
+.ref-card{background:var(--card-bg);border:2px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s}
+.ref-card:hover{border-color:var(--gold)}
+.ref-card-head{background:var(--bg3);padding:12px 16px;border-bottom:1px solid var(--border)}
+.ref-card-head h3{font-size:.85rem;letter-spacing:2px;font-weight:800;color:var(--gold2)}
+.ref-card-head .std{font-size:.72rem;color:var(--muted);margin-top:3px;letter-spacing:1px}
+.ref-card-body{padding:14px 16px}
+.ref-card-body p{font-size:.82rem;line-height:1.7;color:var(--text2);margin-bottom:10px}
+.ref-card-body .links{display:flex;flex-wrap:wrap}
+.ref-card-body .links a{margin-right:6px;margin-bottom:6px}
+.ref-card-body .links a{
+  display:inline-block;background:var(--bg3);border:1px solid var(--border);
+  border-radius:12px;padding:4px 12px;font-size:.72rem;font-weight:700;
+  color:var(--steel2);text-decoration:none;letter-spacing:1px;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.ref-card-body .links a:hover{border-color:var(--steel);color:var(--gold2)}
+.ref-schema{width:100%;height:100px;margin-bottom:10px;border-radius:6px;background:var(--profile);display:block}
+
+/* ── TRAP PROFILE SVG ── */
+#trapProfileSvg,#conProfileSvg,#drillProfileSvg{display:block;width:100%;height:auto;border-radius:6px}
+
+/* drill result IDs per section */
+.res-wrap{display:none}
+.res-wrap.active{display:block}
+
+/* ── MOBILE FONT SCALING (v3.6) ── */
+@media(max-width:600px){
+  :root{
+    --fsize-base: 18px;
+    --fsize-val:  1.55rem;
+    --fsize-lbl:  .8rem;
+    --fsize-tab:  .72rem;
+    --fsize-btn:  1.02rem;
+  }
+  .ph{font-size:.8rem;padding:13px 14px;letter-spacing:2px}
+  .field label{font-size:.78rem;letter-spacing:1px;margin-bottom:8px}
+  .field select,.field input{font-size:max(1rem, 16px);padding:12px}
+  .rlabel{font-size:.76rem;letter-spacing:1px}
+  .rcard{padding:12px;min-width:0}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .rsub{font-size:.76rem}
+  .stitle{font-size:.8rem;letter-spacing:2px}
+  .ibox{font-size:.92rem;line-height:1.7}
+  .rt th{font-size:.75rem;padding:10px 8px;letter-spacing:1px}
+  .rt td{font-size:.9rem;padding:10px 8px}
+  .hdr{padding:6px 10px}
+  .hdr-logo svg{width:24px;height:24px}
+  .hdr-logo{margin-right:7px}
+  .hdr-text h1{font-size:.85rem;letter-spacing:1.5px}
+  .hdr-text p{font-size:.52rem;letter-spacing:1px}
+  .theme-btn{padding:5px 8px;font-size:.58rem;margin-left:4px}
+  .theme-btn .ico{font-size:.8rem;margin-right:3px}
+  #fontIco{font-size:.7rem}
+  .nores{font-size:.95rem}
+  .search-btn{font-size:.82rem;padding:12px 16px}
+  .ref-toggle{font-size:.82rem}
+  .gost-badge{font-size:.68rem}
+  #threadDes,#threadDesInch,#threadDesPipe,#threadDesTrap,#threadDesCon,#threadDesDrill{font-size:1.15rem}
+  .badge{font-size:.7rem;padding:4px 10px}
+}
+@media(max-width:400px){
+  :root{
+    --fsize-base: 18px;
+    --fsize-val:  1.45rem;
+    --fsize-lbl:  .78rem;
+    --fsize-tab:  .7rem;
+    --fsize-btn:  1rem;
+  }
+  .hdr-logo svg{width:20px;height:20px}
+  .hdr-text h1{font-size:.78rem;letter-spacing:1px}
+  .hdr-text p{display:none}
+  .theme-btn span:not(.ico):not(#fontIco){display:none}
+  .theme-btn{padding:5px 7px;margin-left:3px}
+  .main-tab{padding:9px 8px;font-size:.7rem}
+  .tab{padding:11px 10px}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .rcard{padding:10px}
+  .pb{padding:14px 12px}
+  .tc{padding:14px 12px}
+}
+
+/* ── SMOOTH TRANSITIONS (v3.5) ── */
+.main-section{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.rgrid .rcard{animation:fadeIn .3s ease both}
+.rgrid .rcard:nth-child(2){animation-delay:.05s}
+.rgrid .rcard:nth-child(3){animation-delay:.1s}
+.rgrid .rcard:nth-child(4){animation-delay:.15s}
+
+/* ── VALIDATION FEEDBACK (v3.5) ── */
+.field select:invalid,.field input:invalid{border-color:var(--warn)}
+.field select:focus:invalid,.field input:focus:invalid{box-shadow:0 0 0 3px rgba(240,152,48,.2)}
+textarea{background:var(--input-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-family:var(--font);font-size:14px;width:100%;box-sizing:border-box}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <svg class="hdr-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 56 56" width="30" height="30" role="img" aria-label="Логотип MetalRef">
+    <defs>
+      <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#905008"/><stop offset="50%" stop-color="#fff8b0"/><stop offset="100%" stop-color="#905008"/>
+      </linearGradient>
+    </defs>
+    <rect width="56" height="56" fill="#1a0e00" rx="10"/>
+    <g transform="translate(28,28)">
+      <g id="t"><polygon points="-3,-22 -4,-28 4,-28 3,-22" fill="url(#lg)"/></g>
+      <use href="#t" xlink:href="#t" transform="rotate(30)"/><use href="#t" xlink:href="#t" transform="rotate(60)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(90)"/><use href="#t" xlink:href="#t" transform="rotate(120)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(150)"/><use href="#t" xlink:href="#t" transform="rotate(180)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(210)"/><use href="#t" xlink:href="#t" transform="rotate(240)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(270)"/><use href="#t" xlink:href="#t" transform="rotate(300)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(330)"/>
+      <circle r="22" fill="#0a0500" stroke="url(#lg)" stroke-width="1.5"/>
+      <circle r="8" fill="#c89010" stroke="url(#lg)" stroke-width="1"/>
+      <polygon points="0,-5 4,-2.5 4,2.5 0,5 -4,2.5 -4,-2.5" fill="#0a0500" stroke="url(#lg)" stroke-width="0.8"/>
+    </g>
+  </svg>
+  <div class="hdr-text">
+    <h1>METALREF</h1>
+    <p>СПРАВОЧНИК ПО РЕЗЬБАМ · LITE</p>
+  </div>
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Переключить тему оформления">
+    <span class="ico" id="thIco">☀️</span>
+    <span id="thLbl">СВЕТЛАЯ</span>
+  </button>
+  <button class="theme-btn" onclick="cycleFont()" title="Шрифт" aria-label="Сменить шрифт">
+    <span id="fontIco">Aa</span>
+  </button>
+</div>
+
+
+<div class="clip-wrap">
+<div class="main-section active" id="sec-ref">
+  <div style="max-width:1140px;margin:0 auto;padding:20px 16px 80px">
+    <div class="panel">
+      <div class="ph">📚 Справочник по видам резьб</div>
+      <div class="ref-grid" id="refGrid"></div>
+    </div>
+  </div>
+</div>
+
+
+</div>
+
+<div style="max-width:1140px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font-size:.75rem;text-align:center;line-height:1.7">
+  MetalRef Lite · другие файлы:
+  <a href="metalref_lite_threads.html" style="color:var(--steel)">Резьбы и калькулятор резьб</a> ·
+  <a href="metalref_lite_udg.html" style="color:var(--steel)">УДГ</a> ·
+  <a href="metalref_lite_reference.html" style="color:var(--steel)">Справочник резьб</a>
+</div>
+
+<script>
+function showTab(section, name) {
+  const prefix = 'tab-'+section+'-';
+  const activePane = document.getElementById(prefix+name);
+  if(!activePane) return;
+  const panel = activePane.closest('.panel');
+  if(!panel) return;
+  // Deactivate all tc panes in this panel
+  panel.querySelectorAll('.tc').forEach(tc => tc.classList.remove('active'));
+  // Activate selected pane
+  activePane.classList.add('active');
+  // Sync tab buttons: main=0, tol=1, drill=2, cut=3
+  const tabOrder = ['main','tol','drill','cut'];
+  panel.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', tabOrder[i] === name);
+  });
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('thIco').textContent  = isDark ? '🌙' : '☀️';
+  document.getElementById('thLbl').textContent  = isDark ? 'ТЁМНАЯ' : 'СВЕТЛАЯ';
+}
+
+// ── FONT SWITCHER ──
+// Three presets: mono (compact technical), sans (readable modern), slab (drafting)
+const FONTS = [
+  {
+    id: 'mono',
+    label: 'Aa₁',
+    title: 'Mono — компактный',
+    font: "'Roboto Mono','Courier New',monospace",
+    base: '17px',
+    val: '1.7rem',
+    lbl: '.70rem',
+    tab: '.63rem',
+    btn: '.95rem',
+  },
+  {
+    id: 'sans',
+    label: 'Aa₂',
+    title: 'Sans — читаемый',
+    font: "'Inter','Roboto',sans-serif",
+    base: '16px',
+    val: '1.85rem',
+    lbl: '.75rem',
+    tab: '.70rem',
+    btn: '1rem',
+  },
+  {
+    id: 'slab',
+    label: 'Aa₃',
+    title: 'Slab — чертёжный',
+    font: "'Courier Prime','Courier New',monospace",
+    base: '17px',
+    val: '1.65rem',
+    lbl: '.72rem',
+    tab: '.65rem',
+    btn: '.95rem',
+  },
+  {
+    id: 'large',
+    label: 'Aa₄',
+    title: 'Крупный — для мобильных',
+    font: "'Nunito','Inter','Roboto',sans-serif",
+    base: '19px',
+    val: '1.6rem',
+    lbl: '.82rem',
+    tab: '.75rem',
+    btn: '1.05rem',
+  },
+];
+let currentFontIdx = 0;
+
+function cycleFont() {
+  currentFontIdx = (currentFontIdx + 1) % FONTS.length;
+  applyFont(currentFontIdx);
+}
+
+function applyFont(idx) {
+  const f = FONTS[idx];
+  const r = document.documentElement;
+  r.style.setProperty('--font',       f.font);
+  r.style.setProperty('--fsize-base', f.base);
+  r.style.setProperty('--fsize-val',  f.val);
+  r.style.setProperty('--fsize-lbl',  f.lbl);
+  r.style.setProperty('--fsize-tab',  f.tab);
+  r.style.setProperty('--fsize-btn',  f.btn);
+  // update all hardcoded font-family on inputs/selects/buttons
+  document.querySelectorAll('select, input, .btn, .tab, .main-tab, .theme-btn').forEach(el => {
+    el.style.fontFamily = f.font;
+  });
+  const btn = document.getElementById('fontIco');
+  if (btn) { btn.textContent = f.label; btn.title = f.title; }
+  // re-measure header height after font change
+  updateHdrHeight();
+}
+
+function toggleRef(id) {
+  const body = document.getElementById(id);
+  const btn = body ? body.previousElementSibling : null;
+  if(!body) return;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  if(btn) {
+    btn.classList.toggle('open', !isOpen);
+    const arr = btn.querySelector('.arr');
+    if(arr) arr.textContent = isOpen ? '▶' : '▼';
+  }
+}
+
+function fmt(n, dec=3) { return typeof n==='number' ? n.toFixed(dec) : '—'; }
+
+
+// ── REFERENCE ──
+const REF_DATA = [
+  {
+    name:'Метрическая резьба',
+    badge:'bm',
+    std:'ГОСТ 24705-2004 · ISO 724',
+    desc:'Профиль — равносторонний треугольник с углом 60°. Основной тип резьбы для крепежа во всём мире. Обозначение: M10 × 1.5',
+    schema: 'metric',
+    links:[
+      {t:'ГОСТ 24705 — текст',u:'https://vsegost.com/Catalog/39/3907.shtml'},
+      {t:'Метрическая резьба — описание',u:'https://studref.com/545943/prochie/metricheskaya_rezba'},
+      {t:'Размеры M1–M48',u:'https://detalmach.ru/spravka428.html'},
+    ],
+  },
+  {
+    name:'Дюймовая UNC/UNF',
+    badge:'bi',
+    std:'ASME B1.1 · ISO 898',
+    desc:'Угол профиля 60°. UNC — крупный шаг (Unified National Coarse), UNF — мелкий (Fine). Широко применяется в США, Канаде, Великобритании.',
+    schema:'inch',
+    links:[
+      {t:'Описание UNC/UNF',u:'https://detalmach.ru/spravka429.html'},
+      {t:'Таблица размеров UNC',u:'https://detalmach.ru/spravka430.html'},
+      {t:'ГОСТ Р 56601 (дюймовые)',u:'https://docs.cntd.ru/document/1200118694'},
+    ],
+  },
+  {
+    name:'Трубная цилиндрическая G',
+    badge:'bp',
+    std:'ГОСТ 6357-81 · ISO 228',
+    desc:'Угол профиля 55° (Whitworth). Применяется для трубных соединений. Обозначение: G 1/2". Герметичность обеспечивается уплотнителем.',
+    schema:'pipe',
+    links:[
+      {t:'ГОСТ 6357 — текст',u:'https://vsegost.com/Catalog/23/23058.shtml'},
+      {t:'Профиль и размеры G',u:'https://detalmach.ru/spravka696.html'},
+      {t:'Трубная резьба — обзор',u:'https://studref.com/545945/prochie/trubnaya_rezba'},
+    ],
+  },
+  {
+    name:'Трапецеидальная Tr',
+    badge:'bt',
+    std:'ГОСТ 9484-81 · ISO 2904',
+    desc:'Профиль — трапеция с углом 30°. Применяется в ходовых парах (ходовые винты станков, домкраты, прессы). Обозначение: Tr 20×4.',
+    schema:'trap',
+    links:[
+      {t:'ГОСТ 9484 — текст',u:'https://vsegost.com/Catalog/22/22279.shtml'},
+      {t:'Описание и размеры Tr',u:'https://detalmach.ru/spravka701.html'},
+      {t:'Трапецеидальная резьба',u:'https://studref.com/524832/tehnika/rezba_trapetseidalnaya_gost_9484'},
+    ],
+  },
+  {
+    name:'Коническая метрическая К',
+    badge:'bc',
+    std:'ГОСТ 25229-82',
+    desc:'Конусность 1:16. Применяется для конических соединений в гидравлике и пневматике. Самоуплотнение за счёт конуса.',
+    schema:'con',
+    links:[
+      {t:'ГОСТ 25229 — текст',u:'https://vsegost.com/Catalog/52/52024.shtml'},
+      {t:'Коническая метрическая К',u:'https://detalmach.ru/spravka698.html'},
+    ],
+  },
+  {
+    name:'Коническая трубная NPT',
+    badge:'bc',
+    std:'ANSI/ASME B1.20.1',
+    desc:'Американская коническая трубная резьба. Конусность 1:16. Обеспечивает герметичность без дополнительного уплотнителя. Угол профиля 60°.',
+    schema:'con',
+    links:[
+      {t:'NPT — размеры и описание',u:'https://detalmach.ru/spravka441.html'},
+      {t:'Коническая трубная резьба',u:'https://detalmach.ru/spravka700.html'},
+    ],
+  },
+  {
+    name:'BSPT / Rc',
+    badge:'bc',
+    std:'ISO 7-1 · ГОСТ 6111',
+    desc:'Британская коническая трубная резьба. Конусность 1:16, угол профиля 55° (Whitworth). Обозначение: Rc 1/2".',
+    schema:'con',
+    links:[
+      {t:'ГОСТ 6111 — текст',u:'https://vsegost.com/Catalog/22/22081.shtml'},
+      {t:'Коническая трубная ГОСТ 6211',u:'https://studref.com/524831/tehnika/rezba_trubnaya_konicheskaya_gost_6211'},
+    ],
+  },
+  {
+    name:'Упорная резьба',
+    badge:'bt',
+    std:'ГОСТ 10177-82 · ISO 10952',
+    desc:'Профиль — несимметричная трапеция: рабочая сторона под углом 3°, нерабочая — 30°. Применяется при больших односторонних нагрузках (домкраты, прессы). Обозначение: S 24×5.',
+    schema:'stopp',
+    links:[
+      {t:'ГОСТ 10177 — текст',u:'https://vsegost.com/Catalog/30/30014.shtml'},
+      {t:'Упорная резьба — профиль',u:'https://studref.com/545947/prochie/upornaya_rezba'},
+      {t:'Упорная резьба (описание)',u:'https://detalmach.ru/spravka435.html'},
+    ],
+  },
+  {
+    name:'Резьба Уитворта BSW',
+    badge:'bp',
+    std:'BS 84 · ISO 226',
+    desc:'Исторически первая стандартизированная резьба. Угол профиля 55°. Применяется в старом британском оборудовании. Обозначение: 1/2" BSW.',
+    schema:'pipe',
+    links:[
+      {t:'BSW — размеры и шаги',u:'https://detalmach.ru/spravka431.html'},
+      {t:'Резьба Уитворта — обзор',u:'https://detalmach.ru/spravka441.html'},
+    ],
+  },
+  {
+    name:'Буровые / замковые (API)',
+    badge:'bc',
+    std:'API Spec 7-2',
+    desc:'Конические резьбы для бурильного инструмента: NC, REG, FH, PAC. Конусность 1:6. Угол профиля 60°. Обозначение: NC38, 3-1/2 REG.',
+    schema:'drill',
+    links:[
+      {t:'ГОСТ 27834 — текст',u:'https://docs.cntd.ru/document/1200027053'},
+      {t:'ГОСТ Р 50864 — замковые',u:'https://docs.cntd.ru/document/1200003785'},
+    ],
+  },
+  {
+    name:'Модульная резьба',
+    badge:'bt',
+    std:'ГОСТ 10593-74',
+    desc:'Применяется в червячных передачах. Шаг определяется через модуль m: P = πm. Угол профиля 40°. Обозначение: m2 (модуль 2).',
+    schema:'modular',
+    links:[
+      {t:'ГОСТ 10593 — текст',u:'https://docs.cntd.ru/document/1200036124'},
+      {t:'Модульная и питчевая резьбы',u:'https://detalmach.ru/spravka437.html'},
+    ],
+  },
+  {
+    name:'Питчевая резьба',
+    badge:'bt',
+    std:'ГОСТ 13518-68',
+    desc:'Применяется в червячных передачах (дюймовая система). Шаг через диаметральный питч Dp. Угол профиля 40°. Обозначение: DP 8.',
+    schema:'modular',
+    links:[
+      {t:'ГОСТ 13518 — текст',u:'https://docs.cntd.ru/document/1200036123'},
+      {t:'Питчевая резьба — размеры',u:'https://detalmach.ru/spravka438.html'},
+    ],
+  },
+  {
+    name:'Окулярная резьба',
+    badge:'bm',
+    std:'ГОСТ 5765-72',
+    desc:'Применяется в оптических приборах (микроскопы, фотообъективы). Угол профиля 60°. Стандартизированы основные размеры для оптики.',
+    schema:'metric',
+    links:[
+      {t:'ГОСТ 5765 — текст',u:'https://docs.cntd.ru/document/1200036120'},
+      {t:'Специальные резьбы оптики',u:'https://detalmach.ru/spravka441.html'},
+    ],
+  },
+  {
+    name:'Круглая резьба Rd',
+    badge:'bm',
+    std:'ГОСТ 13536-68',
+    desc:'Профиль — скруглённый треугольник. Применяется в пожарных кранах, осветительной арматуре (цоколи ламп). Обозначение: Rd 12×P2.54.',
+    schema:'round',
+    links:[
+      {t:'ГОСТ 13536 — текст',u:'https://docs.cntd.ru/document/1200036122'},
+      {t:'Круглая резьба Rd',u:'https://studref.com/545948/prochie/kruglaya_rezba'},
+    ],
+  },
+];
+
+function buildRefGrid(){
+  const grid=document.getElementById('refGrid');
+  if(grid.querySelector('.ref-card')) return; // already built
+
+  // ── Detailed technical SVG profile drawings ──
+  // Each schema: viewBox 240×100, dark/light aware via CSS vars
+  // Uses currentColor trick — stroke set on <svg> element
+
+  // Metric 60° — sharp triangular profile, flat crests/roots per ISO 68-1
+  /*
+   * PRECISE THREAD PROFILE SVGs based on standards research:
+   *
+   * ISO 68-1 Metric 60°:  H=0.866P, crest=H/8 flat, root=H/4 scalloped
+   * UNC/UNF 60°:          same 60° but root fully rounded R≈0.125P (UNR style)
+   * Whitworth/BSP 55°:    H=0.960P, BOTH crest AND root rounded r=0.137P
+   * Trapez Tr 30°:        15° each flank, flat crest=0.366P, flat root=0.366P, h=0.5P
+   * Buttress DIN513 3°/30°: near-vertical load flank 3°, clearance flank 30°, h≈0.6P
+   * Conical NPT/K 1:16:   60° thread on tapered body, taper shown axially
+   * Drill API NC 1:6:     60° thread, steep taper shown axially
+   * Round Rd:             true sinusoidal profile, pure arcs
+   * Modular червячная 40°: 20° each flank, wider flats than Tr
+   *
+   * ViewBox 260×110. Font: monospace. Colors match theme tokens.
+   * Geometry computed per-pitch unit: 1 pitch = 60px wide, 50px deep
+   */
+
+  // ── 1. METRIC ISO 68-1 ──────────────────────────────────────────────────
+  // 60° V, flat crest H/8, root scalloped (bolt). 3 full teeth shown.
+  // Pitch=60, H=0.866*60=52, h=5/8*H=32.5, crest_flat=P/8=7.5, root_r≈P*0.125
+  // Y coords: crest=15, root=15+32=47 ... shifted to show 3 teeth in 260px
+  // Using P=72 for 3 teeth in 240px: crest y=18, root y=18+45=63
+  const svgMetric = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <!-- Reference lines -->
+    <line x1="5" y1="20" x2="250" y2="20" stroke="#f0b83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="68" x2="250" y2="68" stroke="#f0b83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- Filled tooth bodies -->
+    <polygon points="20,68 45,20 55,20 80,68" fill="#f0b83022"/>
+    <polygon points="100,68 125,20 135,20 160,68" fill="#f0b83022"/>
+    <polygon points="180,68 205,20 215,20 240,68" fill="#f0b83022"/>
+    <!-- ISO 68-1 profile: flat H/8 crest, scalloped root (Q bezier simulates arc) -->
+    <path d="M5,68 L20,68 L45,20 L55,20 L80,68 Q90,72 100,68 L125,20 L135,20 L160,68 Q170,72 180,68 L205,20 L215,20 L240,68 L255,68"
+      fill="none" stroke="#f0b830" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- angle arc at tooth center -->
+    <path d="M100,68 A14,14 0 0,0 107,57" fill="none" stroke="#f0b83088" stroke-width="1.2"/>
+    <path d="M120,68 A14,14 0 0,1 113,57" fill="none" stroke="#f0b83088" stroke-width="1.2"/>
+    <!-- Labels -->
+    <text x="110" y="49" text-anchor="middle" font-size="11" fill="#f0b830" font-family="monospace" font-weight="bold">60°</text>
+    <text x="8" y="17" font-size="9" fill="#f0b830" font-family="monospace">d (болт)</text>
+    <text x="8" y="80" font-size="9" fill="#58aee8" font-family="monospace">d₁</text>
+    <!-- pitch line -->
+    <line x1="45" y1="82" x2="125" y2="82" stroke="#906828" stroke-width="1"/>
+    <line x1="45" y1="78" x2="45" y2="86" stroke="#906828" stroke-width="1"/>
+    <line x1="125" y1="78" x2="125" y2="86" stroke="#906828" stroke-width="1"/>
+    <text x="85" y="95" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <!-- depth line -->
+    <line x1="252" y1="20" x2="252" y2="68" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <!-- crest flat annotation -->
+    <line x1="45" y1="13" x2="55" y2="13" stroke="#906828" stroke-width="1"/>
+    <text x="50" y="11" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">P/8</text>
+  </svg>`;
+
+  // ── 2. INCH UNC/UNF ────────────────────────────────────────────────────
+  // 60° V, flat crest H/8, root FULLY ROUNDED R=0.125P (UNR design)
+  const svgInch = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="20" x2="250" y2="20" stroke="#80b8ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="68" x2="250" y2="68" stroke="#80b8ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <polygon points="20,68 45,20 55,20 80,68" fill="#80b8ff18"/>
+    <polygon points="100,68 125,20 135,20 160,68" fill="#80b8ff18"/>
+    <polygon points="180,68 205,20 215,20 240,68" fill="#80b8ff18"/>
+    <!-- UNC: flat H/8 crest, root fully rounded R=0.125P (cubic bezier arc) -->
+    <path d="M5,68 L20,68 L45,20 L55,20 L80,68 C87,75 93,75 100,68 L125,20 L135,20 L160,68 C167,75 173,75 180,68 L205,20 L215,20 L240,68 L255,68"
+      fill="none" stroke="#80b8ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M100,68 A14,14 0 0,0 107,57" fill="none" stroke="#80b8ff88" stroke-width="1.2"/>
+    <path d="M120,68 A14,14 0 0,1 113,57" fill="none" stroke="#80b8ff88" stroke-width="1.2"/>
+    <text x="110" y="49" text-anchor="middle" font-size="11" fill="#80b8ff" font-family="monospace" font-weight="bold">60°</text>
+    <text x="8" y="17" font-size="9" fill="#80b8ff" font-family="monospace">d (bolt)</text>
+    <text x="8" y="80" font-size="9" fill="#58aee8" font-family="monospace">d₁</text>
+    <!-- root radius note -->
+    <text x="92" y="79" font-size="7.5" fill="#906828" font-family="monospace">R</text>
+    <line x1="45" y1="82" x2="125" y2="82" stroke="#906828" stroke-width="1"/>
+    <line x1="45" y1="78" x2="45" y2="86" stroke="#906828" stroke-width="1"/>
+    <line x1="125" y1="78" x2="125" y2="86" stroke="#906828" stroke-width="1"/>
+    <text x="85" y="95" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P=25.4/n</text>
+    <line x1="252" y1="20" x2="252" y2="68" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <line x1="45" y1="13" x2="55" y2="13" stroke="#906828" stroke-width="1"/>
+    <text x="50" y="11" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">P/8</text>
+  </svg>`;
+
+  // ── 3. PIPE / WHITWORTH BSP 55° ─────────────────────────────────────────
+  // KEY DIFFERENCE: BOTH crest AND root are rounded arcs r=0.137P
+  // 55° included = 27.5° each flank. H=0.960P, h=0.640P, r=0.137P
+  // Pitch=72: r≈10px, visible roundness at BOTH peaks and valleys
+  const svgPipe = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="18" x2="252" y2="18" stroke="#f0a83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="70" x2="252" y2="70" stroke="#f0a83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <polygon points="18,70 43,18 65,18 90,70" fill="#f0a83018"/>
+    <polygon points="102,70 127,18 149,18 174,70" fill="#f0a83018"/>
+    <polygon points="186,70 211,18 233,18 252,70" fill="#f0a83018"/>
+    <!-- Whitworth 55° profile: BOTH crest and root rounded arcs (r=0.137P≈10px) -->
+    <!-- Each tooth: rise over 25px horizontally for 52px height → ~55° flanks -->
+    <path d="M5,70 C12,70 15,70 18,70
+             L43,18 C47,11 61,11 65,18
+             L90,70 C94,76 98,76 102,70
+             L127,18 C131,11 145,11 149,18
+             L174,70 C178,76 182,76 186,70
+             L211,18 C215,11 229,11 233,18
+             L252,70"
+      fill="none" stroke="#f0a830" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- angle arc -->
+    <path d="M102,70 A16,16 0 0,0 111,57" fill="none" stroke="#f0a83088" stroke-width="1.2"/>
+    <path d="M138,70 A16,16 0 0,1 129,57" fill="none" stroke="#f0a83088" stroke-width="1.2"/>
+    <text x="120" y="49" text-anchor="middle" font-size="11" fill="#f0a830" font-family="monospace" font-weight="bold">55°</text>
+    <text x="8" y="15" font-size="9" fill="#f0a830" font-family="monospace">d (трубы)</text>
+    <text x="8" y="82" font-size="9" fill="#a07028" font-family="monospace">d₁</text>
+    <!-- both-ends-rounded note -->
+    <text x="54" y="10" font-size="7.5" fill="#906828" font-family="monospace">r=0.137P</text>
+    <text x="96" y="84" font-size="7.5" fill="#906828" font-family="monospace">r</text>
+    <line x1="43" y1="88" x2="127" y2="88" stroke="#906828" stroke-width="1"/>
+    <line x1="43" y1="84" x2="43" y2="92" stroke="#906828" stroke-width="1"/>
+    <line x1="127" y1="84" x2="127" y2="92" stroke="#906828" stroke-width="1"/>
+    <text x="85" y="100" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+  </svg>`;
+
+  // ── 4. TRAPEZOIDAL Tr ISO 2904 / ГОСТ 9484 ────────────────────────────
+  // 30° TOTAL angle = 15° each flank from vertical
+  // h = 0.5P, crest_flat = 0.366P, root_flat = 0.366P (roughly P/3 each)
+  // Pitch=72: h=36, crest=26, root=26, flanks at 15° from vertical
+  // flank horizontal run for 36px height at 15°: tan(15°)*36 ≈ 9.6px
+  const svgTrap = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="17" x2="252" y2="17" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="71" x2="252" y2="71" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- Tr teeth: crest flat 26px, flank run 10px, root flat 26px -->
+    <!-- tooth 1: root 10-36, flank 36-46, crest 46-72, flank 72-82, root 82-108 -->
+    <polygon points="10,71 20,17 56,17 66,71" fill="#e080ff1a"/>
+    <polygon points="82,71 92,17 128,17 138,71" fill="#e080ff1a"/>
+    <polygon points="154,71 164,17 200,17 210,71" fill="#e080ff1a"/>
+    <polyline points="5,71 10,71 20,17 56,17 66,71 82,71 92,17 128,17 138,71 154,71 164,17 200,17 210,71 252,71"
+      fill="none" stroke="#e080ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- flank angle arcs -->
+    <path d="M10,71 L10,55" stroke="#e080ff70" stroke-width="1"/>
+    <path d="M10,55 Q13,55 20,39" fill="none" stroke="#e080ff70" stroke-width="1.2"/>
+    <text x="16" y="54" font-size="8" fill="#e080ff" font-family="monospace">15°</text>
+    <!-- crest and root width labels -->
+    <line x1="20" y1="10" x2="56" y2="10" stroke="#906828" stroke-width="1"/>
+    <text x="38" y="9" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">≈P/3</text>
+    <line x1="66" y1="79" x2="82" y2="79" stroke="#906828" stroke-width="1"/>
+    <text x="74" y="88" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">≈P/3</text>
+    <!-- pitch and height -->
+    <line x1="20" y1="96" x2="92" y2="96" stroke="#906828" stroke-width="1"/>
+    <line x1="20" y1="92" x2="20" y2="100" stroke="#906828" stroke-width="1"/>
+    <line x1="92" y1="92" x2="92" y2="100" stroke="#906828" stroke-width="1"/>
+    <text x="56" y="107" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <line x1="252" y1="17" x2="252" y2="71" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <text x="8" y="14" font-size="9" fill="#e080ff" font-family="monospace">d</text>
+    <text x="8" y="83" font-size="9" fill="#a060d0" font-family="monospace">d₃</text>
+    <text x="100" y="40" text-anchor="middle" font-size="11" fill="#e080ff" font-family="monospace" font-weight="bold">30°</text>
+  </svg>`;
+
+  // ── 5. CONICAL (NPT / K / BSPT) ─────────────────────────────────────────
+  // Shows longitudinal SECTION of pipe with tapered OD/ID and 60° threads
+  // Taper 1:16 = per 210px length, diameter changes by 210/16≈13px on each side
+  // Top surface at y=12..19, bottom at y=88..81 (converging right)
+  const svgCon = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <!-- axis of symmetry -->
+    <line x1="4" y1="50" x2="256" y2="50" stroke="#40c8ff20" stroke-width="1" stroke-dasharray="6,3"/>
+    <!-- pipe body cross-section (tapered walls) -->
+    <polygon points="15,14 240,22 240,78 15,86" fill="#40c8ff08" stroke="none"/>
+    <!-- outer surface lines (tapered) -->
+    <line x1="15" y1="14" x2="240" y2="22" stroke="#40c8ff60" stroke-width="1.2"/>
+    <line x1="15" y1="86" x2="240" y2="78" stroke="#40c8ff60" stroke-width="1.2"/>
+    <!-- thread profile on outer surface: 60° teeth following the taper -->
+    <!-- 8 teeth, each 28px pitch, crests following the taper line y=14+(x-15)/225*8 -->
+    <path d="M20,14 L26,6 L28,14 L34,7 L36,14 L42,8 L44,15 L50,8 L52,15 L58,9 L60,15 L66,9 L68,16 L74,10 L76,16 L82,11 L84,17"
+      fill="none" stroke="#40c8ff" stroke-width="2" stroke-linejoin="round"/>
+    <!-- mirror on bottom -->
+    <path d="M20,86 L26,94 L28,86 L34,93 L36,86 L42,92 L44,85 L50,92 L52,85 L58,91 L60,85 L66,91 L68,84 L74,90 L76,84 L82,89 L84,83"
+      fill="none" stroke="#40c8ff" stroke-width="2" stroke-linejoin="round"/>
+    <!-- end faces -->
+    <line x1="15" y1="14" x2="15" y2="86" stroke="#40c8ff" stroke-width="2"/>
+    <line x1="240" y1="22" x2="240" y2="78" stroke="#40c8ff" stroke-width="2"/>
+    <!-- taper dimension line -->
+    <line x1="15" y1="100" x2="240" y2="100" stroke="#906828" stroke-width="1"/>
+    <text x="127" y="109" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">конус 1:16</text>
+    <!-- thread angle annotation -->
+    <text x="55" y="5" font-size="9" fill="#40c8ff" font-family="monospace">60°</text>
+    <text x="8" y="12" font-size="9" fill="#40c8ff" font-family="monospace">d</text>
+    <text x="8" y="60" font-size="8" fill="#40c8ff80" font-family="monospace">ось</text>
+  </svg>`;
+
+  // ── 6. BUTTRESS / УПОРНАЯ DIN 513 / ГОСТ 10177 ──────────────────────────
+  // 3° load flank (nearly vertical), 30° clearance flank, h=0.6P
+  // Pitch=72: h=43, load flank barely tilts (3°=tan*43≈2.3px horizontal),
+  // clearance flank at 30°=tan(30°)*43≈25px horizontal
+  // Tooth: bottom=72, top=72-43=29. Load flank: x shifts 2px right going up.
+  // Clearance flank: x shifts 25px right going down.
+  const svgStopp = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="21" x2="252" y2="21" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="75" x2="252" y2="75" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- LOAD direction arrow -->
+    <text x="130" y="9" text-anchor="middle" font-size="8" fill="#ff8040" font-family="monospace">← нагрузка</text>
+    <line x1="85" y1="6" x2="72" y2="6" stroke="#ff8040" stroke-width="1.5" marker-end="url(#arrstop)"/>
+    <defs><marker id="arrstop" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#ff8040"/></marker></defs>
+    <!-- 3 teeth: load flank nearly vertical (2px lean), clearance flank 30° (25px lean) -->
+    <!-- tooth 1 -->
+    <polygon points="22,75 24,21 34,21 59,75" fill="#e080ff1a"/>
+    <!-- tooth 2 -->
+    <polygon points="75,75 77,21 87,21 112,75" fill="#e080ff1a"/>
+    <!-- tooth 3 -->
+    <polygon points="128,75 130,21 140,21 165,75" fill="#e080ff1a"/>
+    <polyline points="5,75 22,75 24,21 34,21 59,75 75,75 77,21 87,21 112,75 128,75 130,21 140,21 165,75 185,75"
+      fill="none" stroke="#e080ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- load flank angle arc and label -->
+    <path d="M22,75 L22,55" stroke="#ff804090" stroke-width="1"/>
+    <path d="M22,59 Q23,57 24,54" fill="none" stroke="#ff8040" stroke-width="1.2"/>
+    <text x="27" y="58" font-size="8" fill="#ff8040" font-family="monospace">3°</text>
+    <!-- clearance flank angle arc and label -->
+    <path d="M59,75 L59,65" stroke="#e080ff90" stroke-width="1"/>
+    <path d="M59,67 Q56,63 51,60" fill="none" stroke="#e080ff" stroke-width="1.2"/>
+    <text x="42" y="62" font-size="8" fill="#e080ff" font-family="monospace">30°</text>
+    <!-- labels -->
+    <text x="8" y="18" font-size="9" fill="#e080ff" font-family="monospace">d</text>
+    <text x="8" y="87" font-size="9" fill="#a060d0" font-family="monospace">d₁</text>
+    <line x1="24" y1="89" x2="77" y2="89" stroke="#906828" stroke-width="1"/>
+    <line x1="24" y1="85" x2="24" y2="93" stroke="#906828" stroke-width="1"/>
+    <line x1="77" y1="85" x2="77" y2="93" stroke="#906828" stroke-width="1"/>
+    <text x="50" y="100" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <line x1="252" y1="21" x2="252" y2="75" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="51" font-size="9" fill="#906828" font-family="monospace">h</text>
+  </svg>`;
+
+  // ── 7. DRILLING API / ГОСТ БУРОВЫЕ (1:6 taper, 60°) ─────────────────────
+  // Same as conical but MUCH steeper taper: 1:6
+  // Over 210px length, diameter changes by 210/6=35px each side → very visible taper
+  const svgDrill = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="4" y1="50" x2="256" y2="50" stroke="#40c8ff20" stroke-width="1" stroke-dasharray="6,3"/>
+    <!-- Steep 1:6 taper body -->
+    <polygon points="15,22 235,38 235,62 15,78" fill="#40c8ff08" stroke="none"/>
+    <line x1="15" y1="22" x2="235" y2="38" stroke="#40c8ff60" stroke-width="1.2"/>
+    <line x1="15" y1="78" x2="235" y2="62" stroke="#40c8ff60" stroke-width="1.2"/>
+    <!-- 60° thread on outer taper surface — 7 teeth following taper -->
+    <path d="M20,22 L26,13 L28,22 L34,14 L36,23 L42,15 L44,24 L50,16 L52,25 L58,17 L60,26 L66,19 L68,27 L74,21 L76,29"
+      fill="none" stroke="#40c8ff" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M20,78 L26,87 L28,78 L34,86 L36,77 L42,85 L44,76 L50,84 L52,75 L58,83 L60,74 L66,81 L68,73 L74,79 L76,71"
+      fill="none" stroke="#40c8ff" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="15" y1="22" x2="15" y2="78" stroke="#40c8ff" stroke-width="2"/>
+    <line x1="235" y1="38" x2="235" y2="62" stroke="#40c8ff" stroke-width="2"/>
+    <!-- taper label -->
+    <line x1="15" y1="98" x2="235" y2="98" stroke="#906828" stroke-width="1"/>
+    <text x="125" y="108" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">конус 1:6 · 60°</text>
+    <text x="8" y="20" font-size="9" fill="#40c8ff" font-family="monospace">d</text>
+    <text x="8" y="58" font-size="8" fill="#40c8ff80" font-family="monospace">ось</text>
+  </svg>`;
+
+  // ── 8. ROUND Rd (ГОСТ 13536) ─────────────────────────────────────────────
+  // TRUE sinusoidal / full-arc profile — no straight flanks at all
+  // Looks like smooth sine wave, crests and roots both rounded
+  // Using cubic beziers that approximate a sine wave precisely
+  const svgRound = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="20" x2="252" y2="20" stroke="#58ff9030" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="72" x2="252" y2="72" stroke="#58ff9030" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- sine wave profile: P=72, amplitude=26, centered at y=46 -->
+    <!-- C1 bezier handles at 1/3 and 2/3 of half-period give good sine approx -->
+    <path d="M5,72
+      C17,72 19,20 31,20 C43,20 45,72 57,72
+      C69,72 71,20 83,20 C95,20 97,72 109,72
+      C121,72 123,20 135,20 C147,20 149,72 161,72
+      C173,72 175,20 187,20 C199,20 201,72 213,72
+      L252,72"
+      fill="none" stroke="#58ff90" stroke-width="2.5"/>
+    <!-- filled regions to show material -->
+    <path d="M5,72 C17,72 19,20 31,20 C43,20 45,72 57,72 L57,110 L5,110 Z" fill="#58ff9010"/>
+    <path d="M57,72 C69,72 71,20 83,20 C95,20 97,72 109,72 L109,110 L57,110 Z" fill="#58ff9010"/>
+    <path d="M109,72 C121,72 123,20 135,20 C147,20 149,72 161,72 L161,110 L109,110 Z" fill="#58ff9010"/>
+    <!-- labels -->
+    <text x="19" y="46" text-anchor="middle" font-size="12" fill="#58ff90" font-family="monospace" font-weight="bold">Rd</text>
+    <text x="8" y="17" font-size="9" fill="#58ff90" font-family="monospace">d</text>
+    <text x="8" y="84" font-size="9" fill="#30c060" font-family="monospace">d₁</text>
+    <line x1="31" y1="88" x2="83" y2="88" stroke="#906828" stroke-width="1"/>
+    <line x1="31" y1="84" x2="31" y2="92" stroke="#906828" stroke-width="1"/>
+    <line x1="83" y1="84" x2="83" y2="92" stroke="#906828" stroke-width="1"/>
+    <text x="57" y="100" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <!-- "скруглённый" note -->
+    <text x="180" y="46" text-anchor="middle" font-size="8" fill="#58ff9080" font-family="monospace">полный</text>
+    <text x="180" y="56" text-anchor="middle" font-size="8" fill="#58ff9080" font-family="monospace">радиус</text>
+  </svg>`;
+
+  // ── 9. MODULAR / PITCH червячная 40° ─────────────────────────────────────
+  // 40° total angle = 20° each flank. Wider flanks than Tr, same flat crest/root concept
+  // h = 0.5P (similar to Tr), crest_flat ≈ 0.31P, root_flat ≈ 0.31P
+  // flank run at 20°: tan(20°)*36 ≈ 13px (vs 10px for Tr 15°)
+  const svgModular = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="17" x2="252" y2="17" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="71" x2="252" y2="71" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- 40° trap: flank run=13px, crest=22px, root=22px, pitch=70px -->
+    <polygon points="13,71 26,17 48,17 61,71" fill="#e080ff1a"/>
+    <polygon points="83,71 96,17 118,17 131,71" fill="#e080ff1a"/>
+    <polygon points="153,71 166,17 188,17 201,71" fill="#e080ff1a"/>
+    <polyline points="5,71 13,71 26,17 48,17 61,71 83,71 96,17 118,17 131,71 153,71 166,17 188,17 201,71 225,71"
+      fill="none" stroke="#e080ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- 20° flank angle arc -->
+    <path d="M13,71 L13,53" stroke="#e080ff70" stroke-width="1"/>
+    <path d="M13,56 Q17,54 22,44" fill="none" stroke="#e080ff" stroke-width="1.2"/>
+    <text x="20" y="52" font-size="8" fill="#e080ff" font-family="monospace">20°</text>
+    <!-- pitch -->
+    <line x1="26" y1="96" x2="96" y2="96" stroke="#906828" stroke-width="1"/>
+    <line x1="26" y1="92" x2="26" y2="100" stroke="#906828" stroke-width="1"/>
+    <line x1="96" y1="92" x2="96" y2="100" stroke="#906828" stroke-width="1"/>
+    <text x="61" y="107" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P=π·m</text>
+    <line x1="252" y1="17" x2="252" y2="71" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <text x="8" y="14" font-size="9" fill="#e080ff" font-family="monospace">d</text>
+    <text x="8" y="83" font-size="9" fill="#a060d0" font-family="monospace">d₁</text>
+    <text x="105" y="42" text-anchor="middle" font-size="11" fill="#e080ff" font-family="monospace" font-weight="bold">40°</text>
+  </svg>`;
+
+  const schemaMap={
+    metric: svgMetric,
+    inch:   svgInch,
+    pipe:   svgPipe,
+    trap:   svgTrap,
+    con:    svgCon,
+    drill:  svgDrill,
+    stopp:  svgStopp,
+    round:  svgRound,
+    modular:svgModular,
+  };
+  grid.innerHTML = REF_DATA.map(r=>`
+    <div class="ref-card">
+      <div class="ref-card-head">
+        <h3><span class="badge ${r.badge}" style="font-size:.7rem;padding:3px 10px">${r.badge==='bm'?'⚙':r.badge==='bi'?'🔩':r.badge==='bp'?'🚿':'🔺'}</span> ${r.name}</h3>
+        <div class="std">${r.std}</div>
+      </div>
+      <div class="ref-card-body">
+        ${schemaMap[r.schema]||''}
+        <p>${r.desc}</p>
+        <div class="links">${r.links.map(l=>`<a href="${l.u}" target="_blank" rel="noopener">📖 ${l.t}</a>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+
+
+// ── NAVIGATION (LITE) ──
+let currentMainTab = 'ref';
+function showMainTab(name) {
+  const names = ['ref'];
+  if (names.indexOf(name) < 0) name = 'ref';
+  currentMainTab = name;
+  document.querySelectorAll('.main-tab[data-tab]').forEach(t => {
+    const active = t.getAttribute('data-tab') === name;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.main-section').forEach(s => s.classList.remove('active'));
+  const sec = document.getElementById('sec-' + name);
+  if (sec) sec.classList.add('active');
+  const mob = document.getElementById('mobBtnArea');
+  if (mob) mob.style.display = (name === 'ref') ? 'none' : '';
+  if (name === 'metric' && typeof onMetricDiamChange === 'function') { try { onMetricDiamChange(); } catch(e) {} }
+  if (name === 'conical' && typeof onConTypeChange === 'function') { try { onConTypeChange(); } catch(e) {} }
+  if (name === 'drilling' && typeof onDrillTypeChange === 'function') { try { onDrillTypeChange(); } catch(e) {} }
+  if (name === 'ref' && typeof buildRefGrid === 'function') { try { buildRefGrid(); } catch(e) {} }
+}
+function mobileCalc() {
+  const fns = {
+    
+  };
+  const fn = fns[currentMainTab];
+  if (fn) fn();
+}
+function updateHdrHeight() {
+  const hdr = document.querySelector('.hdr');
+  if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+}
+function liteInit(calls) {
+  try { showMainTab('ref'); } catch(e) { console.error(e); }
+  (calls || []).forEach(fn => { try { if (typeof fn === 'function') fn(); } catch(e) { console.error(e); } });
+  updateHdrHeight();
+}
+window.addEventListener('resize', updateHdrHeight);
+
+// ── INIT (LITE) ──
+liteInit([
+  buildRefGrid
+]);
+
+</script>
+</body>
+</html>

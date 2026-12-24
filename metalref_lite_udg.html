@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>MetalRef Lite — Универсальная делительная головка (УДГ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="description" content="Онлайн-калькулятор резьб MetalRef: метрические, дюймовые, трубные, трапецеидальные, конические и буровые резьбы. Расчёт диаметров, допусков по ГОСТ, подбор свёрл.">
+<meta name="keywords" content="калькулятор резьб, метрическая резьба, дюймовая резьба, трубная резьба, ГОСТ 24705, ISO 724, допуски резьб, свёрла под резьбу, трапецеидальная резьба, коническая резьба">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500;700;800&family=Inter:wght@500;700;800&family=Courier+Prime:wght@400;700&family=Nunito:wght@600;700;800&display=swap');
+/* ── ТЕМЫ ── */
+:root {
+  --bg:       #0e0a04;
+  --bg2:      #181208;
+  --bg3:      #201808;
+  --border:   #3e2e10;
+  --gold:     #f0b830;
+  --gold2:    #ffe060;
+  --muted:    #b08840;
+  --red:      #e02800;
+  --red2:     #ff4020;
+  --steel:    #58aee8;
+  --steel2:   #90d0ff;
+  --text:     #f8f0d8;
+  --text2:    #e0c888;
+  --ok:       #30d868;
+  --ok2:      #58ff90;
+  --warn:     #f09830;
+  --input-bg: #0a0602;
+  --card-bg:  #1a1408;
+  --tab-bg:   #120e04;
+  --sbg:      rgba(0,0,0,.55);
+  --profile:  #040200;
+  --hdr-h:    50px;
+  /* font tokens — changed by setFont() */
+  --font:     'Roboto Mono','Courier New',monospace;
+  --font-ui:  'Roboto Mono','Courier New',monospace;
+  --fsize-base: 18px;
+  --fsize-val:  1.75rem;
+  --fsize-lbl:  .72rem;
+  --fsize-tab:  .65rem;
+  --fsize-btn:  1rem;
+}
+[data-theme="light"] {
+  --bg:       #f2ede0;
+  --bg2:      #ffffff;
+  --bg3:      #f7f2e6;
+  --border:   #cdb878;
+  --gold:     #a06800;
+  --gold2:    #7a4c00;
+  --muted:    #8a6828;
+  --red:      #c42000;
+  --red2:     #e03000;
+  --steel:    #1060a0;
+  --steel2:   #004890;
+  --text:     #180e00;
+  --text2:    #4a3010;
+  --ok:       #006820;
+  --ok2:      #005018;
+  --warn:     #b84800;
+  --input-bg: #fffcf4;
+  --card-bg:  #fdf8ec;
+  --tab-bg:   #f4efe2;
+  --sbg:      rgba(0,0,0,.12);
+  --profile:  #f8f4e6;
+  --hdr-h:    50px;
+}
+
+/* ── BASE ── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,select,input,[onclick],.main-tab,.tab,.ref-toggle,.search-btn,.search-match{touch-action:manipulation}
+/* overflow-x:clip — единственный способ обрезать горизонтальный скролл
+   не создавая scroll container, который ломает position:sticky */
+html{font-size:var(--fsize-base);overflow-x:hidden;overflow-x:clip}
+/* overflow-x:clip — не создаёт scroll container в отличие от hidden.
+   hidden — fallback для Safari < 15.4. clip работает в Safari 15.4+, Chrome 90+, FF 81+ */
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-weight:500;min-height:100vh;-webkit-font-smoothing:antialiased}
+.clip-wrap,.main-section{overflow-x:hidden;overflow-x:clip}
+
+/* ── HEADER ── */
+/* Строгие правила для sticky:
+   НЕТ box-shadow — создаёт compositing layer → шапка "уезжает"
+   НЕТ width/max-width — sticky сам занимает ширину родителя
+   НЕТ transform — создаёт stacking context                    */
+.hdr{
+  background:var(--bg2);
+  border-bottom:3px solid var(--gold);
+  padding:8px 14px;
+  display:flex;align-items:center;
+  position:-webkit-sticky;position:sticky;
+  top:0;z-index:200;
+  transition:background .3s,border-color .3s;
+}
+.hdr-logo{flex-shrink:0;margin-right:10px}
+.hdr-text{flex:1;min-width:0;overflow:hidden;margin-right:8px}
+.hdr-text h1{font-size:1rem;letter-spacing:2px;color:var(--gold2);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-text p{font-size:.58rem;letter-spacing:1.5px;color:var(--muted);margin-top:1px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-btn{
+  flex-shrink:0;background:var(--bg3);border:2px solid var(--border);
+  border-radius:22px;padding:6px 10px;cursor:pointer;
+  font-family:var(--font);font-size:.65rem;letter-spacing:1px;font-weight:700;
+  color:var(--text2);display:flex;align-items:center;
+  transition:color .2s,background .2s,border-color .2s;white-space:nowrap;margin-left:6px;
+}
+.theme-btn .ico{margin-right:5px;font-size:.95rem}
+.theme-btn:hover{border-color:var(--gold);color:var(--gold)}
+#fontIco{font-family:var(--font);font-size:.82rem;font-weight:800;letter-spacing:0}
+
+@media(max-height:500px) and (orientation:landscape){
+  .hdr{display:none}
+}
+
+/* ── MAIN SECTION TABS ── */
+/* Те же правила: НЕТ box-shadow, НЕТ width/max-width */
+.main-tabs{
+  display:flex;flex-wrap:wrap;
+  background:var(--bg2);border-bottom:2px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;
+  position:-webkit-sticky;position:sticky;
+  top:var(--hdr-h);z-index:190;
+  transition:background .3s;
+}
+@media(max-height:500px) and (orientation:landscape){.main-tabs{top:0;flex-wrap:nowrap}}
+.main-tabs::-webkit-scrollbar{display:none}
+.main-tab{
+  padding:9px 12px;font-size:var(--fsize-tab);letter-spacing:.5px;font-weight:800;
+  cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;
+  margin-bottom:-2px;transition:color .2s,border-color .2s;white-space:nowrap;flex-shrink:0;font-family:var(--font);
+}
+.main-tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.main-tab:hover:not(.active){color:var(--text2)}
+.main-section{display:none}
+.main-section.active{display:block}
+
+/* ── LAYOUT ── */
+.main{
+  max-width:1140px;margin:0 auto;
+  padding:20px 16px 80px;
+  display:grid;
+  grid-template-columns:minmax(0,360px) minmax(0,1fr);
+  gap:20px;
+}
+/* Книжная ориентация: одна колонка */
+@media(max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr);padding:12px 10px 90px}
+}
+/* Альбомная на низких экранах */
+@media(max-height:500px) and (orientation:landscape){
+  .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 10px 70px;gap:10px}
+}
+
+/* ── PANEL ── */
+/* ВАЖНО: убраны transition и box-shadow с .panel —
+   в Яндекс Браузере они создают compositing layer который
+   ломает нативный <select> dropdown внутри панели. */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:visible;min-width:0}
+/* clip only the top header strip to get rounded corners there */
+.ph{border-radius:9px 9px 0 0;overflow:hidden}
+.ph{background:var(--bg3);border-bottom:1px solid var(--border);padding:12px 18px;font-size:.75rem;letter-spacing:3px;font-weight:800;color:var(--gold);text-transform:uppercase;transition:background .3s;overflow-wrap:break-word;word-break:break-word}
+.pb{padding:18px}
+
+/* ── FIELDS ── */
+.field{margin-bottom:16px;position:relative}
+.field label{display:block;font-size:var(--fsize-lbl);letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase}
+.field select{
+  width:100%;background:var(--input-bg);border:2px solid var(--border);
+  color:var(--text);padding:13px 14px;border-radius:8px;
+  font-family:var(--font);font-size:max(1rem, 16px);font-weight:600;
+  cursor:pointer;min-height:44px;
+  /* НЕ убираем appearance — иначе iOS/Android не открывают нативный picker */
+  /* font-size >= 16px — иначе iOS зумирует страницу при фокусе */
+  transition:border-color .2s,box-shadow .2s,background .3s,color .3s;
+}
+.field input{
+  width:100%;background:var(--input-bg);border:2px solid var(--border);
+  color:var(--text);padding:13px 14px;border-radius:8px;
+  font-family:var(--font);font-size:1rem;font-weight:600;
+  -webkit-appearance:none;appearance:none;cursor:pointer;min-height:44px;
+  transition:border-color .2s,box-shadow .2s,background .3s,color .3s;
+}
+.field select:focus,.field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,184,48,.15)}
+.field select option{background:var(--input-bg);color:var(--text)}
+
+hr.div{border:none;border-top:1px solid var(--border);margin:16px 0}
+
+/* ── CALCULATE BTN ── */
+.btn{
+  width:100%;padding:16px;background:var(--red);color:#fff8e0;
+  border:none;border-radius:8px;font-family:var(--font);
+  font-size:var(--fsize-btn);font-weight:800;letter-spacing:3px;cursor:pointer;
+  box-shadow:0 4px 16px rgba(224,40,0,.35);transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.btn:hover{background:var(--red2);box-shadow:0 7px 24px rgba(224,40,0,.5)}
+.btn:active{box-shadow:0 2px 8px rgba(224,40,0,.3)}
+/* .btn.hidden-after-calc removed in v4.1 */
+
+@media(max-height:500px) and (orientation:landscape){
+  .btn{padding:10px;font-size:.8rem;letter-spacing:2px}
+}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:2px solid var(--border);background:var(--tab-bg);overflow-x:auto;scrollbar-width:none;transition:background .3s}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:13px 15px;font-size:var(--fsize-tab);letter-spacing:.5px;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;white-space:nowrap;flex-shrink:0;font-family:var(--font)}
+.tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.tab:hover:not(.active){color:var(--text2)}
+.tc{display:none;padding:18px}
+.tc.active{display:block}
+
+/* ── RESULT CARDS ── */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.rcard{background:var(--card-bg);border:2px solid var(--border);border-radius:8px;padding:14px;transition:background .3s,border-color .3s}
+.rcard.hi1{border-color:var(--gold)}
+.rcard.hi2{border-color:var(--steel)}
+.rlabel{font-size:.7rem;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.rval{font-size:var(--fsize-val);font-weight:800;color:var(--gold2);line-height:1.1;word-break:break-all;overflow-wrap:break-word}
+.rval.st{color:var(--steel2)}
+.rval.gn{color:var(--ok2)}
+.rsub{font-size:.74rem;font-weight:600;color:var(--muted);margin-top:4px}
+
+/* ── SECTION TITLE ── */
+.stitle{font-size:.74rem;letter-spacing:3px;font-weight:800;color:var(--gold);margin:6px 0 12px;text-transform:uppercase;border-left:3px solid var(--gold);padding-left:10px}
+
+/* ── TABLES ── */
+.twrap{overflow-x:auto;border-radius:6px}
+.rt{width:100%;border-collapse:collapse;min-width:280px}
+.rt th{background:var(--bg3);color:var(--gold);font-size:.75rem;font-weight:800;letter-spacing:1.5px;padding:11px 14px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;transition:background .3s}
+.rt td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text);font-size:.95rem;font-weight:600;transition:background .3s,color .3s}
+.rt tr:last-child td{border-bottom:none}
+.rt tr:hover td{background:var(--card-bg)}
+.rt td.n{color:var(--steel2);font-weight:800;font-size:1rem}
+.rt td.g{color:var(--gold2);font-weight:800;font-size:1rem}
+.rt td.ok{color:var(--ok2);font-weight:800;font-size:1rem}
+.rt td.w{color:var(--warn);font-weight:800}
+
+/* ── THREAD DESIGNATION ── */
+#threadDes,#threadDesInch,#threadDesPipe,#threadDesTrap,#threadDesCon,#threadDesDrill{font-size:1.4rem;font-weight:800;margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;color:var(--gold2);overflow-wrap:break-word;word-break:break-word}
+#threadDes > *,#threadDesInch > *,#threadDesPipe > *,#threadDesTrap > *,#threadDesCon > *,#threadDesDrill > *{margin-right:10px;margin-bottom:4px}
+.badge{display:inline-block;padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:800;letter-spacing:1px}
+.bm{background:#082008;color:var(--ok2);border:2px solid #1a4818}
+.bi{background:#081828;color:#80b8ff;border:2px solid #183870}
+.bp{background:#281000;color:var(--gold);border:2px solid #503000}
+.bt{background:#180828;color:#e080ff;border:2px solid #381060}
+.bc{background:#001828;color:#40c8ff;border:2px solid #004060}
+[data-theme="light"] .bm{background:#d0f0d0;color:#004820;border-color:#50b050}
+[data-theme="light"] .bi{background:#d0e8ff;color:#003890;border-color:#50a0e0}
+[data-theme="light"] .bp{background:#fff0c0;color:#6a3800;border-color:#c09020}
+[data-theme="light"] .bt{background:#f0d0ff;color:#380870;border-color:#a050c0}
+[data-theme="light"] .bc{background:#d0f0ff;color:#003858;border-color:#40a0c8}
+
+/* ── INFO BOX ── */
+.ibox{background:var(--bg3);border-left:4px solid var(--gold);padding:14px 16px;border-radius:0 8px 8px 0;margin-top:14px;font-size:.88rem;font-weight:600;line-height:1.9;color:var(--text2);transition:background .3s}
+.ibox b{color:var(--gold2)}
+.ibox.warn{border-left-color:var(--warn)}
+.ibox.ok{border-left-color:var(--ok)}
+
+/* ── COLLAPSIBLE СПРАВКА ── */
+.ref-toggle{
+  display:flex;align-items:center;cursor:pointer;
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:10px 14px;margin-top:14px;font-size:.8rem;letter-spacing:2px;
+  font-weight:800;color:var(--text2);transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.ref-toggle > *{margin-right:8px}
+.ref-toggle:hover{border-color:var(--gold);color:var(--gold)}
+.ref-toggle .arr{transition:color .2s;font-size:.9rem;display:inline-block}
+.ref-toggle.open .arr{color:var(--gold)}
+.ref-body{display:none;margin-top:6px}
+.ref-body.open{display:block}
+
+/* ── NO RESULT ── */
+.nores{text-align:center;padding:52px 20px;color:var(--muted);font-size:.92rem;font-weight:700;letter-spacing:2px;line-height:2.2}
+.nores-ico{font-size:3rem;display:block;margin-bottom:12px;opacity:.5}
+
+/* ── DIAGRAM ── */
+.profile-svg{display:block;width:100%;height:auto;border-radius:6px}
+
+/* ── SEARCH BOX ── */
+.search-box{
+  background:var(--bg3);border:2px solid var(--steel);border-radius:10px;
+  padding:14px 16px;margin-bottom:18px;
+}
+.search-box .search-title{font-size:.78rem;letter-spacing:2px;font-weight:800;color:var(--steel2);margin-bottom:12px;text-transform:uppercase}
+.search-row{display:flex;flex-wrap:wrap;align-items:flex-end}
+.search-row > *{margin-right:10px;margin-bottom:8px}
+.search-row .field{margin-bottom:0;flex:1;min-width:120px}
+.search-btn{
+  background:var(--steel);border:none;border-radius:8px;
+  color:#001828;font-family:var(--font);font-size:.8rem;font-weight:800;
+  letter-spacing:2px;padding:13px 18px;cursor:pointer;white-space:nowrap;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;flex-shrink:0;
+}
+.search-btn:hover{background:var(--steel2)}
+.search-results{margin-top:12px}
+.search-match{
+  background:var(--card-bg);border:2px solid var(--steel);border-radius:8px;
+  padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.search-match:hover{border-color:var(--gold);background:var(--bg3)}
+.search-match .sm-name{font-weight:800;color:var(--gold2);font-size:1rem}
+.search-match .sm-info{font-size:.8rem;color:var(--muted);margin-top:4px}
+.search-match .sm-delta{font-size:.78rem;color:var(--warn);margin-top:2px}
+.search-no{color:var(--warn);font-size:.88rem;padding:10px 0;font-weight:700}
+
+/* ── GOST BADGE ── */
+.gost-badge{
+  display:inline-block;background:var(--bg3);border:1px solid var(--muted);
+  border-radius:14px;padding:3px 11px;font-size:.68rem;letter-spacing:1.5px;
+  font-weight:800;color:var(--muted);margin-left:10px;vertical-align:middle;
+}
+
+/* ── MOBILE STICKY BTN ── */
+.mob-btn{
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  padding:10px 16px 14px;background:var(--bg2);
+  border-top:2px solid var(--gold);z-index:150;
+  transition:background .3s;
+}
+@media(max-width:840px){
+  .desk-btn{display:none}
+  /* Floating button — как в альбомной ориентации */
+  .mob-btn{
+    display:block;
+    left:auto;right:16px;bottom:16px;
+    width:auto;padding:0;
+    background:transparent;border:none;
+    border-top:none;
+  }
+  .mob-btn .btn{
+    padding:12px 22px;font-size:.78rem;letter-spacing:1.5px;
+    border-radius:10px;box-shadow:0 3px 16px rgba(224,40,0,.45);
+    width:auto;
+  }
+  /* Больше не нужен padding-bottom под полноширокую панель */
+  .pb{padding-bottom:72px}
+  .tc{padding-bottom:72px}
+}
+@media(min-width:841px){
+  .mob-btn{display:none}
+  .desk-btn{display:block}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .mob-btn{
+    right:12px;bottom:12px;
+  }
+  .mob-btn .btn{
+    padding:10px 18px;font-size:.75rem;letter-spacing:1.5px;
+  }
+}
+
+/* ── REFERENCE SECTION ── */
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;padding:16px}
+.ref-card{background:var(--card-bg);border:2px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s}
+.ref-card:hover{border-color:var(--gold)}
+.ref-card-head{background:var(--bg3);padding:12px 16px;border-bottom:1px solid var(--border)}
+.ref-card-head h3{font-size:.85rem;letter-spacing:2px;font-weight:800;color:var(--gold2)}
+.ref-card-head .std{font-size:.72rem;color:var(--muted);margin-top:3px;letter-spacing:1px}
+.ref-card-body{padding:14px 16px}
+.ref-card-body p{font-size:.82rem;line-height:1.7;color:var(--text2);margin-bottom:10px}
+.ref-card-body .links{display:flex;flex-wrap:wrap}
+.ref-card-body .links a{margin-right:6px;margin-bottom:6px}
+.ref-card-body .links a{
+  display:inline-block;background:var(--bg3);border:1px solid var(--border);
+  border-radius:12px;padding:4px 12px;font-size:.72rem;font-weight:700;
+  color:var(--steel2);text-decoration:none;letter-spacing:1px;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.ref-card-body .links a:hover{border-color:var(--steel);color:var(--gold2)}
+.ref-schema{width:100%;height:100px;margin-bottom:10px;border-radius:6px;background:var(--profile);display:block}
+
+/* ── TRAP PROFILE SVG ── */
+#trapProfileSvg,#conProfileSvg,#drillProfileSvg{display:block;width:100%;height:auto;border-radius:6px}
+
+/* drill result IDs per section */
+.res-wrap{display:none}
+.res-wrap.active{display:block}
+
+/* ── MOBILE FONT SCALING (v3.6) ── */
+@media(max-width:600px){
+  :root{
+    --fsize-base: 18px;
+    --fsize-val:  1.55rem;
+    --fsize-lbl:  .8rem;
+    --fsize-tab:  .72rem;
+    --fsize-btn:  1.02rem;
+  }
+  .ph{font-size:.8rem;padding:13px 14px;letter-spacing:2px}
+  .field label{font-size:.78rem;letter-spacing:1px;margin-bottom:8px}
+  .field select,.field input{font-size:max(1rem, 16px);padding:12px}
+  .rlabel{font-size:.76rem;letter-spacing:1px}
+  .rcard{padding:12px;min-width:0}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .rsub{font-size:.76rem}
+  .stitle{font-size:.8rem;letter-spacing:2px}
+  .ibox{font-size:.92rem;line-height:1.7}
+  .rt th{font-size:.75rem;padding:10px 8px;letter-spacing:1px}
+  .rt td{font-size:.9rem;padding:10px 8px}
+  .hdr{padding:6px 10px}
+  .hdr-logo svg{width:24px;height:24px}
+  .hdr-logo{margin-right:7px}
+  .hdr-text h1{font-size:.85rem;letter-spacing:1.5px}
+  .hdr-text p{font-size:.52rem;letter-spacing:1px}
+  .theme-btn{padding:5px 8px;font-size:.58rem;margin-left:4px}
+  .theme-btn .ico{font-size:.8rem;margin-right:3px}
+  #fontIco{font-size:.7rem}
+  .nores{font-size:.95rem}
+  .search-btn{font-size:.82rem;padding:12px 16px}
+  .ref-toggle{font-size:.82rem}
+  .gost-badge{font-size:.68rem}
+  #threadDes,#threadDesInch,#threadDesPipe,#threadDesTrap,#threadDesCon,#threadDesDrill{font-size:1.15rem}
+  .badge{font-size:.7rem;padding:4px 10px}
+}
+@media(max-width:400px){
+  :root{
+    --fsize-base: 18px;
+    --fsize-val:  1.45rem;
+    --fsize-lbl:  .78rem;
+    --fsize-tab:  .7rem;
+    --fsize-btn:  1rem;
+  }
+  .hdr-logo svg{width:20px;height:20px}
+  .hdr-text h1{font-size:.78rem;letter-spacing:1px}
+  .hdr-text p{display:none}
+  .theme-btn span:not(.ico):not(#fontIco){display:none}
+  .theme-btn{padding:5px 7px;margin-left:3px}
+  .main-tab{padding:9px 8px;font-size:.7rem}
+  .tab{padding:11px 10px}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .rcard{padding:10px}
+  .pb{padding:14px 12px}
+  .tc{padding:14px 12px}
+}
+
+/* ── SMOOTH TRANSITIONS (v3.5) ── */
+.main-section{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.rgrid .rcard{animation:fadeIn .3s ease both}
+.rgrid .rcard:nth-child(2){animation-delay:.05s}
+.rgrid .rcard:nth-child(3){animation-delay:.1s}
+.rgrid .rcard:nth-child(4){animation-delay:.15s}
+
+/* ── VALIDATION FEEDBACK (v3.5) ── */
+.field select:invalid,.field input:invalid{border-color:var(--warn)}
+.field select:focus:invalid,.field input:focus:invalid{box-shadow:0 0 0 3px rgba(240,152,48,.2)}
+textarea{background:var(--input-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-family:var(--font);font-size:14px;width:100%;box-sizing:border-box}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <svg class="hdr-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 56 56" width="30" height="30" role="img" aria-label="Логотип MetalRef">
+    <defs>
+      <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#905008"/><stop offset="50%" stop-color="#fff8b0"/><stop offset="100%" stop-color="#905008"/>
+      </linearGradient>
+    </defs>
+    <rect width="56" height="56" fill="#1a0e00" rx="10"/>
+    <g transform="translate(28,28)">
+      <g id="t"><polygon points="-3,-22 -4,-28 4,-28 3,-22" fill="url(#lg)"/></g>
+      <use href="#t" xlink:href="#t" transform="rotate(30)"/><use href="#t" xlink:href="#t" transform="rotate(60)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(90)"/><use href="#t" xlink:href="#t" transform="rotate(120)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(150)"/><use href="#t" xlink:href="#t" transform="rotate(180)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(210)"/><use href="#t" xlink:href="#t" transform="rotate(240)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(270)"/><use href="#t" xlink:href="#t" transform="rotate(300)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(330)"/>
+      <circle r="22" fill="#0a0500" stroke="url(#lg)" stroke-width="1.5"/>
+      <circle r="8" fill="#c89010" stroke="url(#lg)" stroke-width="1"/>
+      <polygon points="0,-5 4,-2.5 4,2.5 0,5 -4,2.5 -4,-2.5" fill="#0a0500" stroke="url(#lg)" stroke-width="0.8"/>
+    </g>
+  </svg>
+  <div class="hdr-text">
+    <h1>METALREF</h1>
+    <p>УНИВЕРСАЛЬНАЯ ДЕЛИТЕЛЬНАЯ ГОЛОВКА · LITE</p>
+  </div>
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Переключить тему оформления">
+    <span class="ico" id="thIco">☀️</span>
+    <span id="thLbl">СВЕТЛАЯ</span>
+  </button>
+  <button class="theme-btn" onclick="cycleFont()" title="Шрифт" aria-label="Сменить шрифт">
+    <span id="fontIco">Aa</span>
+  </button>
+</div>
+
+
+<div class="clip-wrap">
+<div class="main-section active" id="sec-udg">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">🧭 Универсальная делительная головка (УДГ)</div>
+      <div class="pb">
+        <div class="field">
+          <label>Передаточное число головки N (1:40 → 40)</label>
+          <input type="number" id="udgN" value="40" min="1" max="200" step="1">
+        </div>
+        <div class="field">
+          <label>Режим расчёта</label>
+          <select id="udgMode" onchange="udgModeChange()">
+            <option value="simple">Простое деление на z частей</option>
+            <option value="angle">Угловое деление (задать угол)</option>
+            <option value="diff">Дифференциальное (подбор z₀ и гитары)</option>
+          </select>
+        </div>
+        <div class="field" id="udgZField">
+          <label>Число делений z (зубьев, шлицов, граней)</label>
+          <input type="number" id="udgZ" value="30" min="2" max="2000" step="1">
+        </div>
+        <div class="field" id="udgAngleField" style="display:none">
+          <label>Угол поворота α, градусы (например 15 или 15.5)</label>
+          <input type="number" id="udgAngle" value="15" step="0.01">
+        </div>
+        <div class="field">
+          <label>Набор дисков — числа отверстий через запятую</label>
+          <textarea id="udgPlates" rows="2" style="width:100%">15,16,17,18,19,20,21,23,24,25,27,29,30,31,33,37,39,41,43,47,49,53,54,57,58,59,62,66</textarea>
+        </div>
+        <div class="field">
+          <label>Набор сменных шестерён — число зубьев через запятую</label>
+          <textarea id="udgGears" rows="2" style="width:100%">20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,110,120</textarea>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" id="udgCalcBtn" onclick="calcUdg()">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderUdg">🧭 Результат</div>
+      <div class="tc active" id="tab-udg-main" style="display:block">
+        <div id="noResultUdg" class="nores"><span class="nores-ico">🧭</span>Введите параметры и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="udgResult" style="display:none">
+          <div id="udgSummary"></div>
+          <div id="udgTable"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div style="max-width:1140px;margin:0 auto;padding:0 16px 80px">
+  <div class="panel">
+    <div class="ph">📖 Справка по УДГ — для начинающих</div>
+    <div class="pb">
+      <div class="ref-toggle" onclick="toggleRef('udgHelp1')"><span class="arr">▶</span> 1. Что такое УДГ и что значит 1:40</div>
+      <div class="ref-body" id="udgHelp1">
+        <div class="ibox">
+          <b>Универсальная делительная головка (УДГ)</b> поворачивает заготовку на заданный угол и позволяет делить окружность на равные части: зубья шестерён, шлицы, грани, отверстия.<br><br>
+          <b>Передаточное число 1:40</b> означает: <b>40 полных оборотов рукоятки = 1 оборот шпинделя (заготовки)</b>. Один оборот рукоятки = 360° / 40 = <b>9°</b>.<br>
+          Если у вашей головки другое число (например 1:24 или 1:32), укажите его в поле N — формулы автоматически пересчитаются.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp2')"><span class="arr">▶</span> 2. Простое деление — основной режим</div>
+      <div class="ref-body" id="udgHelp2">
+        <div class="ibox">
+          Чтобы разделить окружность на <b>z</b> равных частей, рукоятку надо повернуть на<br>
+          <b>i = N / z</b> оборотов.<br><br>
+          Вычисляем: <b>N / z = q + r/z</b>, где q — целых оборотов, r/z — дробная часть.<br>
+          Дробь переводим в отверстия делительного диска: на окружности с <b>H</b> отверстиями нужно переставить фиксатор на<br>
+          <b>k = r · H / z</b> отверстий.<br><br>
+          <b>Пример:</b> z = 30, N = 40: 40/30 = 1 + 1/3. На диске с 24 отверстиями: k = (1/3)·24 = 8. Значит: <b>1 полный оборот + 8 отверстий на круге 24</b>.<br><br>
+          <b>Как считать отверстия:</b> фиксатор ставят в отверстие круга H; поворачивают рукоятку на q полных оборотов и дополнительно k отверстий (считают именно отверстия, а не промежутки). Раздвижной сектор удобно выставить по k отверстиям, чтобы не сбиться при повторении.<br><br>
+          Диск подходит, если <b>H</b> делится на <b>z / НОД(z, N)</b>. Если ни один круг не подходит — калькулятор подскажет дифференциальное деление.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp3')"><span class="arr">▶</span> 3. Угловое деление</div>
+      <div class="ref-body" id="udgHelp3">
+        <div class="ibox">
+          Для поворота на угол α (в градусах):<br>
+          <b>i = α · N / 360</b> оборотов рукоятки.<br><br>
+          При N = 40: один оборот = 9°, одно отверстие на круге H стоит 9°/H. Например, на круге 54 отверстия цена деления — 10 угловых минут.<br>
+          Калькулятор показывает ближайшее достижимое сочетание и погрешность в угловых минутах, если точного попадания на диск нет.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp4')"><span class="arr">▶</span> 4. Дифференциальное деление</div>
+      <div class="ref-body" id="udgHelp4">
+        <div class="ibox">
+          Применяется, когда простое деление не получается (например, z = 63, 67, 127): диск не имеет нужного числа отверстий.<br><br>
+          Порядок:<br>
+          1. Выбирают вспомогательное <b>z₀</b> рядом с z, для которого простое деление выполнимо.<br>
+          2. Рукоятку настраивают на простое деление <b>N / z₀</b> (как в п. 2).<br>
+          3. Шпиндель с помощью сменных шестерён вращает делительный диск; передаточное отношение гитары:<br>
+          <b>i = N · (z₀ − z) / z₀</b>.<br>
+          Знак «минус» означает, что диск должен вращаться в противоположную сторону — ставят дополнительную паразитную шестерню; знак «плюс» — прямое вращение.<br><br>
+          В этом режиме фиксатор делительного диска отключают (или следуют схеме паспорта головки), а после работы обязательно убирают люфт гитары. Точную схему установки шестерён и порядок включения смотрите в паспорте своей УДГ.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp5')"><span class="arr">▶</span> 5. Наборы дисков и шестерён</div>
+      <div class="ref-body" id="udgHelp5">
+        <div class="ibox">
+          В полях выше указаны типовые наборы. <b>Сверьте их с паспортом своей головки</b> — у разных моделей (НГФ-110, 6Р82 и др.) число отверстий на дисках и набор сменных шестерён может отличаться. Списки можно править: числа вводятся через запятую, порядок не важен.<br><br>
+          Если в наборе нет нужной шестерни, можно добавить свою (например 127 зубьев для некоторых задач), после чего нажать «Рассчитать» заново.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+
+<div class="mob-btn" id="mobBtnArea">
+  <button class="btn" id="mobCalcBtn" onclick="mobileCalc()">▶ РАССЧИТАТЬ</button>
+</div>
+
+</div>
+
+<div style="max-width:1140px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font-size:.75rem;text-align:center;line-height:1.7">
+  MetalRef Lite · другие файлы:
+  <a href="metalref_lite_threads.html" style="color:var(--steel)">Резьбы и калькулятор резьб</a> ·
+  <a href="metalref_lite_udg.html" style="color:var(--steel)">УДГ</a> ·
+  <a href="metalref_lite_reference.html" style="color:var(--steel)">Справочник резьб</a>
+</div>
+
+<script>
+function showTab(section, name) {
+  const prefix = 'tab-'+section+'-';
+  const activePane = document.getElementById(prefix+name);
+  if(!activePane) return;
+  const panel = activePane.closest('.panel');
+  if(!panel) return;
+  // Deactivate all tc panes in this panel
+  panel.querySelectorAll('.tc').forEach(tc => tc.classList.remove('active'));
+  // Activate selected pane
+  activePane.classList.add('active');
+  // Sync tab buttons: main=0, tol=1, drill=2, cut=3
+  const tabOrder = ['main','tol','drill','cut'];
+  panel.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', tabOrder[i] === name);
+  });
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('thIco').textContent  = isDark ? '🌙' : '☀️';
+  document.getElementById('thLbl').textContent  = isDark ? 'ТЁМНАЯ' : 'СВЕТЛАЯ';
+}
+
+// ── FONT SWITCHER ──
+// Three presets: mono (compact technical), sans (readable modern), slab (drafting)
+const FONTS = [
+  {
+    id: 'mono',
+    label: 'Aa₁',
+    title: 'Mono — компактный',
+    font: "'Roboto Mono','Courier New',monospace",
+    base: '17px',
+    val: '1.7rem',
+    lbl: '.70rem',
+    tab: '.63rem',
+    btn: '.95rem',
+  },
+  {
+    id: 'sans',
+    label: 'Aa₂',
+    title: 'Sans — читаемый',
+    font: "'Inter','Roboto',sans-serif",
+    base: '16px',
+    val: '1.85rem',
+    lbl: '.75rem',
+    tab: '.70rem',
+    btn: '1rem',
+  },
+  {
+    id: 'slab',
+    label: 'Aa₃',
+    title: 'Slab — чертёжный',
+    font: "'Courier Prime','Courier New',monospace",
+    base: '17px',
+    val: '1.65rem',
+    lbl: '.72rem',
+    tab: '.65rem',
+    btn: '.95rem',
+  },
+  {
+    id: 'large',
+    label: 'Aa₄',
+    title: 'Крупный — для мобильных',
+    font: "'Nunito','Inter','Roboto',sans-serif",
+    base: '19px',
+    val: '1.6rem',
+    lbl: '.82rem',
+    tab: '.75rem',
+    btn: '1.05rem',
+  },
+];
+let currentFontIdx = 0;
+
+function cycleFont() {
+  currentFontIdx = (currentFontIdx + 1) % FONTS.length;
+  applyFont(currentFontIdx);
+}
+
+function applyFont(idx) {
+  const f = FONTS[idx];
+  const r = document.documentElement;
+  r.style.setProperty('--font',       f.font);
+  r.style.setProperty('--fsize-base', f.base);
+  r.style.setProperty('--fsize-val',  f.val);
+  r.style.setProperty('--fsize-lbl',  f.lbl);
+  r.style.setProperty('--fsize-tab',  f.tab);
+  r.style.setProperty('--fsize-btn',  f.btn);
+  // update all hardcoded font-family on inputs/selects/buttons
+  document.querySelectorAll('select, input, .btn, .tab, .main-tab, .theme-btn').forEach(el => {
+    el.style.fontFamily = f.font;
+  });
+  const btn = document.getElementById('fontIco');
+  if (btn) { btn.textContent = f.label; btn.title = f.title; }
+  // re-measure header height after font change
+  updateHdrHeight();
+}
+
+function toggleRef(id) {
+  const body = document.getElementById(id);
+  const btn = body ? body.previousElementSibling : null;
+  if(!body) return;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  if(btn) {
+    btn.classList.toggle('open', !isOpen);
+    const arr = btn.querySelector('.arr');
+    if(arr) arr.textContent = isOpen ? '▶' : '▼';
+  }
+}
+
+function fmt(n, dec=3) { return typeof n==='number' ? n.toFixed(dec) : '—'; }
+
+
+// ══════════════════════════════════════════════════════
+// УНИВЕРСАЛЬНАЯ ДЕЛИТЕЛЬНАЯ ГОЛОВКА (УДГ)
+// ══════════════════════════════════════════════════════
+function udgParseInts(str){
+  return String(str).split(/[,\s;]+/).map(x=>parseInt(x,10)).filter(x=>Number.isFinite(x)&&x>0);
+}
+function udgGcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ const t=a%b; a=b; b=t; } return a||1; }
+function udgDecFraction(str){
+  const s=String(str).trim().replace(',','.');
+  if(!/^\d+(\.\d+)?$/.test(s)) return null;
+  const parts=s.split('.');
+  const den=Math.pow(10, parts[1] ? parts[1].length : 0);
+  const num=parseInt(parts[0],10)*den + parseInt(parts[1]||'0',10);
+  const g=udgGcd(num,den);
+  return {num:num/g, den:den/g};
+}
+function udgModeChange(){
+  const m=document.getElementById('udgMode').value;
+  document.getElementById('udgZField').style.display = (m==='angle') ? 'none' : '';
+  document.getElementById('udgAngleField').style.display = (m==='angle') ? '' : 'none';
+}
+function udgSimpleOptions(z,N,plates){
+  const out=[];
+  const q=Math.floor(N/z), s=N-q*z;
+  if(s===0){ out.push({H:plates[0]||1, q:q, k:0}); return out; }
+  for(const H of plates){
+    const prod=s*H;
+    if(prod % z === 0) out.push({H:H, q:q, k:prod/z});
+  }
+  out.sort((a,b)=> a.k-b.k || b.H-a.H);
+  return out;
+}
+function udgFormatTurns(q,k,H){
+  if(k===0) return q + ' об.';
+  return q + ' об. + ' + k + ' отв. (круг ' + H + ')';
+}
+function udgFindGears(target, gears){
+  const res=[];
+  const tol=1e-5*Math.max(1,target);
+  for(let i=0;i<gears.length;i++) for(let j=0;j<gears.length;j++){
+    if(i===j) continue;
+    const val=gears[i]/gears[j];
+    const err=Math.abs(val-target);
+    if(err<=tol) res.push({pairs:[[gears[i],gears[j]]], value:val, err:err});
+  }
+  for(let i=0;i<gears.length;i++) for(let j=0;j<gears.length;j++){
+    if(i===j) continue;
+    const r1=gears[i]/gears[j];
+    for(let k=0;k<gears.length;k++){
+      if(k===i||k===j) continue;
+      for(let l=0;l<gears.length;l++){
+        if(l===k||l===i||l===j) continue;
+        const val=r1*gears[k]/gears[l];
+        const err=Math.abs(val-target);
+        if(err<=tol*5) res.push({pairs:[[gears[i],gears[j]],[gears[k],gears[l]]], value:val, err:err});
+      }
+    }
+  }
+  res.sort((a,b)=> a.err-b.err || a.pairs.length-b.pairs.length || a.value-b.value);
+  const seen=new Set(), out=[];
+  for(const r of res){
+    const key=r.pairs.map(p=>p.join('/')).sort().join('*');
+    if(seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+    if(out.length>=8) break;
+  }
+  return out;
+}
+function udgDiffCandidates(z,N,plates,gears){
+  const out=[];
+  const span=Math.max(12, Math.ceil(z*0.15));
+  const lo=Math.max(2,z-span), hi=z+span;
+  for(let z0=lo; z0<=hi; z0++){
+    if(z0===z) continue;
+    const simple=udgSimpleOptions(z0,N,plates);
+    if(!simple.length) continue;
+    const ratio=N*(z0-z)/z0;
+    const combos=udgFindGears(Math.abs(ratio),gears);
+    if(!combos.length) continue;
+    out.push({
+      z0:z0,
+      simple:simple[0],
+      simpleAll:simple.slice(0,3),
+      ratio:ratio,
+      combos:combos.slice(0,4),
+      dist:Math.abs(z0-z)
+    });
+  }
+  out.sort((a,b)=> a.dist-b.dist || a.simple.k-b.simple.k);
+  return out;
+}
+function calcUdgAngle(N, angleStr, plates){
+  const f=udgDecFraction(angleStr);
+  if(!f) return null;
+  const totalNum=f.num*N, totalDen=f.den*360;
+  const q=Math.floor(totalNum/totalDen);
+  const remNum=totalNum-q*totalDen;
+  if(remNum===0){
+    return {q:q, rn:0, rd:1, exactExists:true, options:[{H:plates[0]||1,q:q,k:0,errDeg:0,exact:true,actualDeg:q*360/N}]};
+  }
+  const g=udgGcd(remNum,totalDen);
+  const rn=remNum/g, rd=totalDen/g;
+  const options=[];
+  for(const H of plates){
+    const k=Math.round(rn*H/rd);
+    const errTurns=Math.abs(k/H - rn/rd);
+    options.push({H:H,q:q,k:k,errDeg:errTurns*360/N,exact:errTurns<1e-9,actualDeg:(q+k/H)*360/N});
+  }
+  const exact=options.filter(o=>o.exact);
+  if(exact.length){
+    exact.sort((a,b)=> a.k-b.k || b.H-a.H);
+    return {q:q, rn:rn, rd:rd, exactExists:true, options:exact.slice(0,8)};
+  }
+  options.sort((a,b)=> a.errDeg-b.errDeg || b.H-a.H);
+  return {q:q, rn:rn, rd:rd, exactExists:false, options:options.slice(0,8)};
+}
+function udgEscape(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function calcUdg(){
+  const N=parseInt(document.getElementById('udgN').value,10);
+  const mode=document.getElementById('udgMode').value;
+  const plates=udgParseInts(document.getElementById('udgPlates').value);
+  const gears=udgParseInts(document.getElementById('udgGears').value);
+  const sum=document.getElementById('udgSummary');
+  const tbl=document.getElementById('udgTable');
+  if(!N || N<1){ alert('Укажите корректное передаточное число N'); return; }
+  if(!plates.length){ alert('Укажите набор дисков (числа отверстий)'); return; }
+  document.getElementById('noResultUdg').style.display='none';
+  document.getElementById('udgResult').style.display='';
+  let html='';
+  let table='';
+
+  if(mode==='simple' || mode==='diff'){
+    const z=parseInt(document.getElementById('udgZ').value,10);
+    if(!z || z<2){ alert('Укажите число делений z (не меньше 2)'); return; }
+    if(mode==='simple'){
+      const opts=udgSimpleOptions(z,N,plates);
+      const g=udgGcd(N%z,z);
+      const fn=(N%z)/g, fd=z/g;
+      const ratioStr = (N%z===0) ? (Math.floor(N/z)+' оборота (делится нацело)') : (Math.floor(N/z)+' + '+fn+'/'+fd);
+      document.getElementById('resHeaderUdg').textContent='🧭 Простое деление · z='+z+' · N='+N;
+      if(opts.length){
+        const best=opts[0];
+        html += '<div class="ibox"><b>Передаточное число рукоятки:</b> N/z = '+N+'/'+z+' = '+ratioStr+'.<br>'+
+          '<b>Рекомендация:</b> повернуть рукоятку на <b>'+udgFormatTurns(best.q,best.k,best.H)+'</b>.</div>';
+        table = '<div class="twrap"><table class="rt"><tr><th>Круг диска H</th><th>Обороты рукоятки</th><th>Отверстия k</th></tr>';
+        opts.slice(0,10).forEach(o=>{
+          table += '<tr><td class="g">'+o.H+'</td><td class="n">'+o.q+'</td><td class="ok">'+o.k+'</td></tr>';
+        });
+        table += '</table></div>';
+      } else {
+        const need=(z/udgGcd(z,N));
+        html += '<div class="ibox warn"><b>Простое деление невозможно:</b> для z='+z+' требуется круг, кратный '+need+' отверстиям, но его нет в вашем наборе. Показываю дифференциальное деление.</div>';
+        const cands=udgDiffCandidates(z,N,plates,gears);
+        if(cands.length){
+          html += '<div class="ibox"><b>Дифференциальное деление — подходящие варианты:</b></div>';
+          table = '<div class="twrap"><table class="rt"><tr><th>z₀</th><th>Простое деление для z₀</th><th>i = N(z₀−z)/z₀</th><th>Гитара</th><th>Направление</th></tr>';
+          cands.slice(0,8).forEach(c=>{
+            const gearsStr=c.combos.map(g=>g.pairs.map(p=>p[0]+'/'+p[1]).join(' × ')).join('; ');
+            const dir=c.ratio<0?'паразитная шестерня (реверс)':'прямое';
+            table += '<tr><td class="g">'+c.z0+'</td><td>'+udgFormatTurns(c.simple.q,c.simple.k,c.simple.H)+'</td><td class="n">'+c.ratio.toFixed(4)+'</td><td class="w">'+gearsStr+'</td><td class="n">'+dir+'</td></tr>';
+          });
+          table += '</table></div>';
+        } else {
+          table = '<div class="ibox warn">Не удалось подобрать z₀ и шестерни из указанного набора. Добавьте шестерни или проверьте набор дисков.</div>';
+        }
+      }
+    } else {
+      document.getElementById('resHeaderUdg').textContent='🧭 Дифференциальное деление · z='+z+' · N='+N;
+      const simpleZ=udgSimpleOptions(z,N,plates);
+      if(simpleZ.length){
+        html += '<div class="ibox"><b>Для z='+z+' доступно простое деление:</b> рукоятка на '+udgFormatTurns(simpleZ[0].q,simpleZ[0].k,simpleZ[0].H)+'. Дифференциальное деление не требуется.</div>';
+      }
+      if(!gears.length){
+        html += '<div class="ibox warn">Укажите набор сменных шестерён.</div>';
+      } else {
+        const cands=udgDiffCandidates(z,N,plates,gears);
+        if(cands.length){
+          html += '<div class="ibox">Подобраны варианты z₀ рядом с z, для которых простое деление выполнимо, а передаточное отношение гитары реализуется шестернями из набора. Знак «−» — вращение диска противоположное (паразитная шестерня).</div>';
+          table = '<div class="twrap"><table class="rt"><tr><th>z₀</th><th>Простое деление для z₀</th><th>i = N(z₀−z)/z₀</th><th>Гитара</th><th>Направление</th></tr>';
+          cands.slice(0,10).forEach(c=>{
+            const gearsStr=c.combos.map(g=>g.pairs.map(p=>p[0]+'/'+p[1]).join(' × ')).join('; ');
+            const dir=c.ratio<0?'паразитная шестерня (реверс)':'прямое';
+            table += '<tr><td class="g">'+c.z0+'</td><td>'+udgFormatTurns(c.simple.q,c.simple.k,c.simple.H)+'</td><td class="n">'+c.ratio.toFixed(4)+'</td><td class="w">'+gearsStr+'</td><td class="n">'+dir+'</td></tr>';
+          });
+          table += '</table></div>';
+        } else {
+          table = '<div class="ibox warn">Не удалось подобрать z₀ и шестерни из указанного набора. Проверьте набор шестерён или добавьте нужные.</div>';
+        }
+      }
+    }
+  } else { // angle
+    const angleStr=document.getElementById('udgAngle').value;
+    const f=udgDecFraction(angleStr);
+    if(!f){ alert('Укажите корректный угол в градусах (например 15 или 15.5)'); return; }
+    const res=calcUdgAngle(N, angleStr, plates);
+    const angle=f.num/f.den;
+    const g=udgGcd(f.num,f.den);
+    document.getElementById('resHeaderUdg').textContent='🧭 Угловое деление · α='+angle+'° · N='+N;
+    let fracStr='';
+    if(res.rn===0) fracStr='целое число оборотов';
+    else fracStr=' i = '+res.q+' + '+res.rn+'/'+res.rd+' оборота';
+    html += '<div class="ibox"><b>Угол α = '+angle.toFixed(4)+'°.</b><br>Число оборотов рукоятки: α·N/360 = '+angle+'·'+N+'/360 = '+fracStr+'.</div>';
+    const best=res.options[0];
+    if(best){
+      if(best.exact){
+        html += '<div class="ibox"><b>Рекомендация:</b> повернуть рукоятку на <b>'+udgFormatTurns(best.q,best.k,best.H)+'</b> — точно '+angle+'°.</div>';
+      } else {
+        html += '<div class="ibox warn"><b>Точного сочетания на дисках нет.</b> Ближайшее: '+udgFormatTurns(best.q,best.k,best.H)+' → '+best.actualDeg.toFixed(4)+'° (погрешность '+ (best.errDeg*60).toFixed(1) +' угл. мин).</div>';
+      }
+      table = '<div class="twrap"><table class="rt"><tr><th>Круг H</th><th>Обороты q</th><th>Отверстия k</th><th>Фактический угол</th><th>Погрешность</th></tr>';
+      res.options.forEach(o=>{
+        const err = o.exact ? '<span class="ok">точно</span>' : (o.errDeg*60).toFixed(1)+'′';
+        table += '<tr><td class="g">'+o.H+'</td><td class="n">'+o.q+'</td><td class="ok">'+o.k+'</td><td class="n">'+o.actualDeg.toFixed(4)+'°</td><td class="n">'+err+'</td></tr>';
+      });
+      table += '</table></div>';
+    }
+  }
+  sum.innerHTML=html;
+  tbl.innerHTML=table;
+  udgFillDefaults();
+}
+function udgFillDefaults(){
+  const p=document.getElementById('udgPlates'); if(p && !p.value) p.value=UDG_DEFAULT_PLATES;
+  const g=document.getElementById('udgGears'); if(g && !g.value) g.value=UDG_DEFAULT_GEARS;
+}
+const UDG_DEFAULT_PLATES="15,16,17,18,19,20,21,23,24,25,27,29,30,31,33,37,39,41,43,47,49,53,54,57,58,59,62,66";
+const UDG_DEFAULT_GEARS="20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,110,120";
+
+
+
+// ── NAVIGATION (LITE) ──
+let currentMainTab = 'udg';
+function showMainTab(name) {
+  const names = ['udg'];
+  if (names.indexOf(name) < 0) name = 'udg';
+  currentMainTab = name;
+  document.querySelectorAll('.main-tab[data-tab]').forEach(t => {
+    const active = t.getAttribute('data-tab') === name;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.main-section').forEach(s => s.classList.remove('active'));
+  const sec = document.getElementById('sec-' + name);
+  if (sec) sec.classList.add('active');
+  const mob = document.getElementById('mobBtnArea');
+  if (mob) mob.style.display = (name === 'ref') ? 'none' : '';
+  if (name === 'metric' && typeof onMetricDiamChange === 'function') { try { onMetricDiamChange(); } catch(e) {} }
+  if (name === 'conical' && typeof onConTypeChange === 'function') { try { onConTypeChange(); } catch(e) {} }
+  if (name === 'drilling' && typeof onDrillTypeChange === 'function') { try { onDrillTypeChange(); } catch(e) {} }
+  if (name === 'ref' && typeof buildRefGrid === 'function') { try { buildRefGrid(); } catch(e) {} }
+}
+function mobileCalc() {
+  const fns = {
+    udg: calcUdg
+  };
+  const fn = fns[currentMainTab];
+  if (fn) fn();
+}
+function updateHdrHeight() {
+  const hdr = document.querySelector('.hdr');
+  if (hdr) document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+}
+function liteInit(calls) {
+  try { showMainTab('udg'); } catch(e) { console.error(e); }
+  (calls || []).forEach(fn => { try { if (typeof fn === 'function') fn(); } catch(e) { console.error(e); } });
+  updateHdrHeight();
+}
+window.addEventListener('resize', updateHdrHeight);
+
+// ── INIT (LITE) ──
+liteInit([
+  udgFillDefaults,
+  udgModeChange
+]);
+
+</script>
+</body>
+</html>

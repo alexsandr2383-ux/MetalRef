@@ -1,0 +1,3565 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>MetalRef v4.1 — Калькулятор резьб</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="description" content="Онлайн-калькулятор резьб MetalRef: метрические, дюймовые, трубные, трапецеидальные, конические и буровые резьбы. Расчёт диаметров, допусков по ГОСТ, подбор свёрл.">
+<meta name="keywords" content="калькулятор резьб, метрическая резьба, дюймовая резьба, трубная резьба, ГОСТ 24705, ISO 724, допуски резьб, свёрла под резьбу, трапецеидальная резьба, коническая резьба">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500;700;800&family=Inter:wght@500;700;800&family=Courier+Prime:wght@400;700&family=Nunito:wght@600;700;800&display=swap');
+/* ── ТЕМЫ ── */
+:root {
+  --bg:       #0e0a04;
+  --bg2:      #181208;
+  --bg3:      #201808;
+  --border:   #3e2e10;
+  --gold:     #f0b830;
+  --gold2:    #ffe060;
+  --muted:    #b08840;
+  --red:      #e02800;
+  --red2:     #ff4020;
+  --steel:    #58aee8;
+  --steel2:   #90d0ff;
+  --text:     #f8f0d8;
+  --text2:    #e0c888;
+  --ok:       #30d868;
+  --ok2:      #58ff90;
+  --warn:     #f09830;
+  --input-bg: #0a0602;
+  --card-bg:  #1a1408;
+  --tab-bg:   #120e04;
+  --sbg:      rgba(0,0,0,.55);
+  --profile:  #040200;
+  --hdr-h:    50px;
+  /* font tokens — changed by setFont() */
+  --font:     'Roboto Mono','Courier New',monospace;
+  --font-ui:  'Roboto Mono','Courier New',monospace;
+  --fsize-base: 18px;
+  --fsize-val:  1.75rem;
+  --fsize-lbl:  .72rem;
+  --fsize-tab:  .65rem;
+  --fsize-btn:  1rem;
+}
+[data-theme="light"] {
+  --bg:       #f2ede0;
+  --bg2:      #ffffff;
+  --bg3:      #f7f2e6;
+  --border:   #cdb878;
+  --gold:     #a06800;
+  --gold2:    #7a4c00;
+  --muted:    #8a6828;
+  --red:      #c42000;
+  --red2:     #e03000;
+  --steel:    #1060a0;
+  --steel2:   #004890;
+  --text:     #180e00;
+  --text2:    #4a3010;
+  --ok:       #006820;
+  --ok2:      #005018;
+  --warn:     #b84800;
+  --input-bg: #fffcf4;
+  --card-bg:  #fdf8ec;
+  --tab-bg:   #f4efe2;
+  --sbg:      rgba(0,0,0,.12);
+  --profile:  #f8f4e6;
+  --hdr-h:    50px;
+}
+
+/* ── BASE ── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,select,input,[onclick],.main-tab,.tab,.ref-toggle,.search-btn,.search-match{touch-action:manipulation}
+/* overflow-x:clip — единственный способ обрезать горизонтальный скролл
+   не создавая scroll container, который ломает position:sticky */
+html{font-size:var(--fsize-base);overflow-x:hidden;overflow-x:clip}
+/* overflow-x:clip — не создаёт scroll container в отличие от hidden.
+   hidden — fallback для Safari < 15.4. clip работает в Safari 15.4+, Chrome 90+, FF 81+ */
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-weight:500;min-height:100vh;-webkit-font-smoothing:antialiased}
+.clip-wrap,.main-section{overflow-x:hidden;overflow-x:clip}
+
+/* ── HEADER ── */
+/* Строгие правила для sticky:
+   НЕТ box-shadow — создаёт compositing layer → шапка "уезжает"
+   НЕТ width/max-width — sticky сам занимает ширину родителя
+   НЕТ transform — создаёт stacking context                    */
+.hdr{
+  background:var(--bg2);
+  border-bottom:3px solid var(--gold);
+  padding:8px 14px;
+  display:flex;align-items:center;
+  position:-webkit-sticky;position:sticky;
+  top:0;z-index:200;
+  transition:background .3s,border-color .3s;
+}
+.hdr-logo{flex-shrink:0;margin-right:10px}
+.hdr-text{flex:1;min-width:0;overflow:hidden;margin-right:8px}
+.hdr-text h1{font-size:1rem;letter-spacing:2px;color:var(--gold2);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-text p{font-size:.58rem;letter-spacing:1.5px;color:var(--muted);margin-top:1px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-btn{
+  flex-shrink:0;background:var(--bg3);border:2px solid var(--border);
+  border-radius:22px;padding:6px 10px;cursor:pointer;
+  font-family:var(--font);font-size:.65rem;letter-spacing:1px;font-weight:700;
+  color:var(--text2);display:flex;align-items:center;
+  transition:color .2s,background .2s,border-color .2s;white-space:nowrap;margin-left:6px;
+}
+.theme-btn .ico{margin-right:5px;font-size:.95rem}
+.theme-btn:hover{border-color:var(--gold);color:var(--gold)}
+#fontIco{font-family:var(--font);font-size:.82rem;font-weight:800;letter-spacing:0}
+
+@media(max-height:500px) and (orientation:landscape){
+  .hdr{display:none}
+}
+
+/* ── MAIN SECTION TABS ── */
+/* Те же правила: НЕТ box-shadow, НЕТ width/max-width */
+.main-tabs{
+  display:flex;flex-wrap:wrap;
+  background:var(--bg2);border-bottom:2px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;
+  position:-webkit-sticky;position:sticky;
+  top:var(--hdr-h);z-index:190;
+  transition:background .3s;
+}
+@media(max-height:500px) and (orientation:landscape){.main-tabs{top:0;flex-wrap:nowrap}}
+.main-tabs::-webkit-scrollbar{display:none}
+.main-tab{
+  padding:9px 12px;font-size:var(--fsize-tab);letter-spacing:.5px;font-weight:800;
+  cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;
+  margin-bottom:-2px;transition:color .2s,border-color .2s;white-space:nowrap;flex-shrink:0;font-family:var(--font);
+}
+.main-tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.main-tab:hover:not(.active){color:var(--text2)}
+.main-section{display:none}
+.main-section.active{display:block}
+
+/* ── LAYOUT ── */
+.main{
+  max-width:1140px;margin:0 auto;
+  padding:20px 16px 80px;
+  display:grid;
+  grid-template-columns:minmax(0,360px) minmax(0,1fr);
+  gap:20px;
+}
+/* Книжная ориентация: одна колонка */
+@media(max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr);padding:12px 10px 90px}
+}
+/* Альбомная на низких экранах */
+@media(max-height:500px) and (orientation:landscape){
+  .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 10px 70px;gap:10px}
+}
+
+/* ── PANEL ── */
+/* ВАЖНО: убраны transition и box-shadow с .panel —
+   в Яндекс Браузере они создают compositing layer который
+   ломает нативный <select> dropdown внутри панели. */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:visible;min-width:0}
+/* clip only the top header strip to get rounded corners there */
+.ph{border-radius:9px 9px 0 0;overflow:hidden}
+.ph{background:var(--bg3);border-bottom:1px solid var(--border);padding:12px 18px;font-size:.75rem;letter-spacing:3px;font-weight:800;color:var(--gold);text-transform:uppercase;transition:background .3s;overflow-wrap:break-word;word-break:break-word}
+.pb{padding:18px}
+
+/* ── FIELDS ── */
+.field{margin-bottom:16px;position:relative}
+.field label{display:block;font-size:var(--fsize-lbl);letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase}
+.field select{
+  width:100%;background:var(--input-bg);border:2px solid var(--border);
+  color:var(--text);padding:13px 14px;border-radius:8px;
+  font-family:var(--font);font-size:max(1rem, 16px);font-weight:600;
+  cursor:pointer;min-height:44px;
+  /* НЕ убираем appearance — иначе iOS/Android не открывают нативный picker */
+  /* font-size >= 16px — иначе iOS зумирует страницу при фокусе */
+  transition:border-color .2s,box-shadow .2s,background .3s,color .3s;
+}
+.field input{
+  width:100%;background:var(--input-bg);border:2px solid var(--border);
+  color:var(--text);padding:13px 14px;border-radius:8px;
+  font-family:var(--font);font-size:1rem;font-weight:600;
+  -webkit-appearance:none;appearance:none;cursor:pointer;min-height:44px;
+  transition:border-color .2s,box-shadow .2s,background .3s,color .3s;
+}
+.field select:focus,.field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,184,48,.15)}
+.field select option{background:var(--input-bg);color:var(--text)}
+
+hr.div{border:none;border-top:1px solid var(--border);margin:16px 0}
+
+/* ── CALCULATE BTN ── */
+.btn{
+  width:100%;padding:16px;background:var(--red);color:#fff8e0;
+  border:none;border-radius:8px;font-family:var(--font);
+  font-size:var(--fsize-btn);font-weight:800;letter-spacing:3px;cursor:pointer;
+  box-shadow:0 4px 16px rgba(224,40,0,.35);transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.btn:hover{background:var(--red2);box-shadow:0 7px 24px rgba(224,40,0,.5)}
+.btn:active{box-shadow:0 2px 8px rgba(224,40,0,.3)}
+/* .btn.hidden-after-calc removed in v4.1 */
+
+@media(max-height:500px) and (orientation:landscape){
+  .btn{padding:10px;font-size:.8rem;letter-spacing:2px}
+}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:2px solid var(--border);background:var(--tab-bg);overflow-x:auto;scrollbar-width:none;transition:background .3s}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:13px 15px;font-size:var(--fsize-tab);letter-spacing:.5px;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;white-space:nowrap;flex-shrink:0;font-family:var(--font)}
+.tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.tab:hover:not(.active){color:var(--text2)}
+.tc{display:none;padding:18px}
+.tc.active{display:block}
+
+/* ── RESULT CARDS ── */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.rcard{background:var(--card-bg);border:2px solid var(--border);border-radius:8px;padding:14px;transition:background .3s,border-color .3s}
+.rcard.hi1{border-color:var(--gold)}
+.rcard.hi2{border-color:var(--steel)}
+.rlabel{font-size:.7rem;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.rval{font-size:var(--fsize-val);font-weight:800;color:var(--gold2);line-height:1.1;word-break:break-all;overflow-wrap:break-word}
+.rval.st{color:var(--steel2)}
+.rval.gn{color:var(--ok2)}
+.rsub{font-size:.74rem;font-weight:600;color:var(--muted);margin-top:4px}
+
+/* ── SECTION TITLE ── */
+.stitle{font-size:.74rem;letter-spacing:3px;font-weight:800;color:var(--gold);margin:6px 0 12px;text-transform:uppercase;border-left:3px solid var(--gold);padding-left:10px}
+
+/* ── TABLES ── */
+.twrap{overflow-x:auto;border-radius:6px}
+.rt{width:100%;border-collapse:collapse;min-width:280px}
+.rt th{background:var(--bg3);color:var(--gold);font-size:.75rem;font-weight:800;letter-spacing:1.5px;padding:11px 14px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;transition:background .3s}
+.rt td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text);font-size:.95rem;font-weight:600;transition:background .3s,color .3s}
+.rt tr:last-child td{border-bottom:none}
+.rt tr:hover td{background:var(--card-bg)}
+.rt td.n{color:var(--steel2);font-weight:800;font-size:1rem}
+.rt td.g{color:var(--gold2);font-weight:800;font-size:1rem}
+.rt td.ok{color:var(--ok2);font-weight:800;font-size:1rem}
+.rt td.w{color:var(--warn);font-weight:800}
+
+/* ── THREAD DESIGNATION ── */
+#threadDes,#threadDesInch,#threadDesPipe,#threadDesTrap,#threadDesCon,#threadDesDrill{font-size:1.4rem;font-weight:800;margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;color:var(--gold2);overflow-wrap:break-word;word-break:break-word}
+#threadDes > *,#threadDesInch > *,#threadDesPipe > *,#threadDesTrap > *,#threadDesCon > *,#threadDesDrill > *{margin-right:10px;margin-bottom:4px}
+.badge{display:inline-block;padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:800;letter-spacing:1px}
+.bm{background:#082008;color:var(--ok2);border:2px solid #1a4818}
+.bi{background:#081828;color:#80b8ff;border:2px solid #183870}
+.bp{background:#281000;color:var(--gold);border:2px solid #503000}
+.bt{background:#180828;color:#e080ff;border:2px solid #381060}
+.bc{background:#001828;color:#40c8ff;border:2px solid #004060}
+[data-theme="light"] .bm{background:#d0f0d0;color:#004820;border-color:#50b050}
+[data-theme="light"] .bi{background:#d0e8ff;color:#003890;border-color:#50a0e0}
+[data-theme="light"] .bp{background:#fff0c0;color:#6a3800;border-color:#c09020}
+[data-theme="light"] .bt{background:#f0d0ff;color:#380870;border-color:#a050c0}
+[data-theme="light"] .bc{background:#d0f0ff;color:#003858;border-color:#40a0c8}
+
+/* ── INFO BOX ── */
+.ibox{background:var(--bg3);border-left:4px solid var(--gold);padding:14px 16px;border-radius:0 8px 8px 0;margin-top:14px;font-size:.88rem;font-weight:600;line-height:1.9;color:var(--text2);transition:background .3s}
+.ibox b{color:var(--gold2)}
+.ibox.warn{border-left-color:var(--warn)}
+.ibox.ok{border-left-color:var(--ok)}
+
+/* ── COLLAPSIBLE СПРАВКА ── */
+.ref-toggle{
+  display:flex;align-items:center;cursor:pointer;
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:10px 14px;margin-top:14px;font-size:.8rem;letter-spacing:2px;
+  font-weight:800;color:var(--text2);transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.ref-toggle > *{margin-right:8px}
+.ref-toggle:hover{border-color:var(--gold);color:var(--gold)}
+.ref-toggle .arr{transition:color .2s;font-size:.9rem;display:inline-block}
+.ref-toggle.open .arr{color:var(--gold)}
+.ref-body{display:none;margin-top:6px}
+.ref-body.open{display:block}
+
+/* ── NO RESULT ── */
+.nores{text-align:center;padding:52px 20px;color:var(--muted);font-size:.92rem;font-weight:700;letter-spacing:2px;line-height:2.2}
+.nores-ico{font-size:3rem;display:block;margin-bottom:12px;opacity:.5}
+
+/* ── DIAGRAM ── */
+.profile-svg{display:block;width:100%;height:auto;border-radius:6px}
+
+/* ── SEARCH BOX ── */
+.search-box{
+  background:var(--bg3);border:2px solid var(--steel);border-radius:10px;
+  padding:14px 16px;margin-bottom:18px;
+}
+.search-box .search-title{font-size:.78rem;letter-spacing:2px;font-weight:800;color:var(--steel2);margin-bottom:12px;text-transform:uppercase}
+.search-row{display:flex;flex-wrap:wrap;align-items:flex-end}
+.search-row > *{margin-right:10px;margin-bottom:8px}
+.search-row .field{margin-bottom:0;flex:1;min-width:120px}
+.search-btn{
+  background:var(--steel);border:none;border-radius:8px;
+  color:#001828;font-family:var(--font);font-size:.8rem;font-weight:800;
+  letter-spacing:2px;padding:13px 18px;cursor:pointer;white-space:nowrap;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;flex-shrink:0;
+}
+.search-btn:hover{background:var(--steel2)}
+.search-results{margin-top:12px}
+.search-match{
+  background:var(--card-bg);border:2px solid var(--steel);border-radius:8px;
+  padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.search-match:hover{border-color:var(--gold);background:var(--bg3)}
+.search-match .sm-name{font-weight:800;color:var(--gold2);font-size:1rem}
+.search-match .sm-info{font-size:.8rem;color:var(--muted);margin-top:4px}
+.search-match .sm-delta{font-size:.78rem;color:var(--warn);margin-top:2px}
+.search-no{color:var(--warn);font-size:.88rem;padding:10px 0;font-weight:700}
+
+/* ── GOST BADGE ── */
+.gost-badge{
+  display:inline-block;background:var(--bg3);border:1px solid var(--muted);
+  border-radius:14px;padding:3px 11px;font-size:.68rem;letter-spacing:1.5px;
+  font-weight:800;color:var(--muted);margin-left:10px;vertical-align:middle;
+}
+
+/* ── MOBILE STICKY BTN ── */
+.mob-btn{
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  padding:10px 16px 14px;background:var(--bg2);
+  border-top:2px solid var(--gold);z-index:150;
+  transition:background .3s;
+}
+@media(max-width:840px){
+  .desk-btn{display:none}
+  /* Floating button — как в альбомной ориентации */
+  .mob-btn{
+    display:block;
+    left:auto;right:16px;bottom:16px;
+    width:auto;padding:0;
+    background:transparent;border:none;
+    border-top:none;
+  }
+  .mob-btn .btn{
+    padding:12px 22px;font-size:.78rem;letter-spacing:1.5px;
+    border-radius:10px;box-shadow:0 3px 16px rgba(224,40,0,.45);
+    width:auto;
+  }
+  /* Больше не нужен padding-bottom под полноширокую панель */
+  .pb{padding-bottom:72px}
+  .tc{padding-bottom:72px}
+}
+@media(min-width:841px){
+  .mob-btn{display:none}
+  .desk-btn{display:block}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .mob-btn{
+    right:12px;bottom:12px;
+  }
+  .mob-btn .btn{
+    padding:10px 18px;font-size:.75rem;letter-spacing:1.5px;
+  }
+}
+
+/* ── REFERENCE SECTION ── */
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;padding:16px}
+.ref-card{background:var(--card-bg);border:2px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s}
+.ref-card:hover{border-color:var(--gold)}
+.ref-card-head{background:var(--bg3);padding:12px 16px;border-bottom:1px solid var(--border)}
+.ref-card-head h3{font-size:.85rem;letter-spacing:2px;font-weight:800;color:var(--gold2)}
+.ref-card-head .std{font-size:.72rem;color:var(--muted);margin-top:3px;letter-spacing:1px}
+.ref-card-body{padding:14px 16px}
+.ref-card-body p{font-size:.82rem;line-height:1.7;color:var(--text2);margin-bottom:10px}
+.ref-card-body .links{display:flex;flex-wrap:wrap}
+.ref-card-body .links a{margin-right:6px;margin-bottom:6px}
+.ref-card-body .links a{
+  display:inline-block;background:var(--bg3);border:1px solid var(--border);
+  border-radius:12px;padding:4px 12px;font-size:.72rem;font-weight:700;
+  color:var(--steel2);text-decoration:none;letter-spacing:1px;transition:color .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+.ref-card-body .links a:hover{border-color:var(--steel);color:var(--gold2)}
+.ref-schema{width:100%;height:100px;margin-bottom:10px;border-radius:6px;background:var(--profile);display:block}
+
+/* ── TRAP PROFILE SVG ── */
+#trapProfileSvg,#conProfileSvg,#drillProfileSvg{display:block;width:100%;height:auto;border-radius:6px}
+
+/* drill result IDs per section */
+.res-wrap{display:none}
+.res-wrap.active{display:block}
+
+/* ── MOBILE FONT SCALING (v3.6) ── */
+@media(max-width:600px){
+  :root{
+    --fsize-base: 18px;
+    --fsize-val:  1.55rem;
+    --fsize-lbl:  .8rem;
+    --fsize-tab:  .72rem;
+    --fsize-btn:  1.02rem;
+  }
+  .ph{font-size:.8rem;padding:13px 14px;letter-spacing:2px}
+  .field label{font-size:.78rem;letter-spacing:1px;margin-bottom:8px}
+  .field select,.field input{font-size:max(1rem, 16px);padding:12px}
+  .rlabel{font-size:.76rem;letter-spacing:1px}
+  .rcard{padding:12px;min-width:0}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+  .rsub{font-size:.76rem}
+  .stitle{font-size:.8rem;letter-spacing:2px}
+  .ibox{font-size:.92rem;line-height:1.7}
+  .rt th{font-size:.75rem;padding:10px 8px;letter-spacing:1px}
+  .rt td{font-size:.9rem;padding:10px 8px}
+  .hdr{padding:6px 10px}
+  .hdr-logo svg{width:24px;height:24px}
+  .hdr-logo{margin-right:7px}
+  .hdr-text h1{font-size:.85rem;letter-spacing:1.5px}
+  .hdr-text p{font-size:.52rem;letter-spacing:1px}
+  .theme-btn{padding:5px 8px;font-size:.58rem;margin-left:4px}
+  .theme-btn .ico{font-size:.8rem;margin-right:3px}
+  #fontIco{font-size:.7rem}
+  .nores{font-size:.95rem}
+  .search-btn{font-size:.82rem;padding:12px 16px}
+  .ref-toggle{font-size:.82rem}
+  .gost-badge{font-size:.68rem}
+  #threadDes,#threadDesInch,#threadDesPipe,#threadDesTrap,#threadDesCon,#threadDesDrill{font-size:1.15rem}
+  .badge{font-size:.7rem;padding:4px 10px}
+}
+@media(max-width:400px){
+  :root{
+    --fsize-base: 18px;
+    --fsize-val:  1.45rem;
+    --fsize-lbl:  .78rem;
+    --fsize-tab:  .7rem;
+    --fsize-btn:  1rem;
+  }
+  .hdr-logo svg{width:20px;height:20px}
+  .hdr-text h1{font-size:.78rem;letter-spacing:1px}
+  .hdr-text p{display:none}
+  .theme-btn span:not(.ico):not(#fontIco){display:none}
+  .theme-btn{padding:5px 7px;margin-left:3px}
+  .main-tab{padding:9px 8px;font-size:.7rem}
+  .tab{padding:11px 10px}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .rcard{padding:10px}
+  .pb{padding:14px 12px}
+  .tc{padding:14px 12px}
+}
+
+/* ── SMOOTH TRANSITIONS (v3.5) ── */
+.main-section{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.rgrid .rcard{animation:fadeIn .3s ease both}
+.rgrid .rcard:nth-child(2){animation-delay:.05s}
+.rgrid .rcard:nth-child(3){animation-delay:.1s}
+.rgrid .rcard:nth-child(4){animation-delay:.15s}
+
+/* ── VALIDATION FEEDBACK (v3.5) ── */
+.field select:invalid,.field input:invalid{border-color:var(--warn)}
+.field select:focus:invalid,.field input:focus:invalid{box-shadow:0 0 0 3px rgba(240,152,48,.2)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <svg class="hdr-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 56 56" width="30" height="30" role="img" aria-label="Логотип MetalRef">
+    <defs>
+      <linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#905008"/><stop offset="50%" stop-color="#fff8b0"/><stop offset="100%" stop-color="#905008"/>
+      </linearGradient>
+    </defs>
+    <rect width="56" height="56" fill="#1a0e00" rx="10"/>
+    <g transform="translate(28,28)">
+      <g id="t"><polygon points="-3,-22 -4,-28 4,-28 3,-22" fill="url(#lg)"/></g>
+      <use href="#t" xlink:href="#t" transform="rotate(30)"/><use href="#t" xlink:href="#t" transform="rotate(60)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(90)"/><use href="#t" xlink:href="#t" transform="rotate(120)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(150)"/><use href="#t" xlink:href="#t" transform="rotate(180)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(210)"/><use href="#t" xlink:href="#t" transform="rotate(240)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(270)"/><use href="#t" xlink:href="#t" transform="rotate(300)"/>
+      <use href="#t" xlink:href="#t" transform="rotate(330)"/>
+      <circle r="22" fill="#0a0500" stroke="url(#lg)" stroke-width="1.5"/>
+      <circle r="8" fill="#c89010" stroke="url(#lg)" stroke-width="1"/>
+      <polygon points="0,-5 4,-2.5 4,2.5 0,5 -4,2.5 -4,-2.5" fill="#0a0500" stroke="url(#lg)" stroke-width="0.8"/>
+    </g>
+  </svg>
+  <div class="hdr-text">
+    <h1>METALREF</h1>
+    <p>КАЛЬКУЛЯТОР РЕЗЬБ · v4.1</p>
+  </div>
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Переключить тему оформления">
+    <span class="ico" id="thIco">☀️</span>
+    <span id="thLbl">СВЕТЛАЯ</span>
+  </button>
+  <button class="theme-btn" onclick="cycleFont()" title="Шрифт" aria-label="Сменить шрифт">
+    <span id="fontIco">Aa</span>
+  </button>
+</div>
+
+<!-- MAIN SECTION TABS -->
+<nav class="main-tabs" role="tablist" aria-label="Типы резьб">
+  <div class="main-tab active" role="tab" aria-selected="true" onclick="showMainTab('metric')">⚙ Метрические</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('inch')">🔩 Дюймовые</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('pipe')">🚿 Трубные</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('trap')">📐 Трапецеидальные</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('conical')">🔺 Конические</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('drilling')">⛏ Буровые</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('unicalc')">🧮 Калькулятор</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('udg')">🧭 УДГ</div>
+  <div class="main-tab" role="tab" aria-selected="false" onclick="showMainTab('ref')">📚 Справочник</div>
+</nav>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: МЕТРИЧЕСКИЕ -->
+<!-- ════════════════════════════════════════════ -->
+<div class="clip-wrap">
+<div class="main-section active" id="sec-metric">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">⚙ Метрическая резьба <span class="gost-badge">ГОСТ 24705 / ISO 724</span></div>
+      <div class="pb">
+        <div class="field">
+          <label>Номинальный диаметр, мм</label>
+          <select id="mDiam" onchange="onMetricDiamChange()">
+            <option>1</option><option>1.1</option><option>1.2</option><option>1.4</option>
+            <option>1.6</option><option>1.8</option><option>2</option><option>2.2</option>
+            <option>2.5</option><option>3</option><option>3.5</option><option>4</option>
+            <option>4.5</option><option>5</option><option>5.5</option><option>6</option>
+            <option>7</option><option>8</option><option>9</option><option selected>10</option>
+            <option>11</option><option>12</option><option>14</option><option>15</option>
+            <option>16</option><option>17</option><option>18</option><option>20</option>
+            <option>22</option><option>24</option><option>25</option><option>27</option>
+            <option>30</option><option>33</option><option>36</option><option>39</option>
+            <option>42</option><option>45</option><option>48</option>
+            <option>50</option><option>52</option><option>55</option><option>56</option>
+            <option>58</option><option>60</option><option>62</option><option>64</option>
+            <option>65</option><option>68</option><option>70</option><option>72</option>
+            <option>75</option><option>76</option><option>78</option><option>80</option>
+            <option>82</option><option>85</option><option>90</option><option>95</option>
+            <option>100</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Шаг резьбы, мм</label>
+          <select id="mPitch" onchange="clearMetricCalc()"></select>
+        </div>
+        <div class="field">
+          <label>Поле допуска — болт</label>
+          <select id="mTolBolt">
+            <option value="6g" selected>6g — нормальный (основной)</option>
+            <option value="6e">6e — увеличенный зазор</option>
+            <option value="6f">6f — средний зазор</option>
+            <option value="4h">4h — точный (без зазора)</option>
+            <option value="8g">8g — грубый</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Поле допуска — гайка</label>
+          <select id="mTolNut">
+            <option value="6H" selected>6H — нормальный (основной)</option>
+            <option value="5H">5H — точный</option>
+            <option value="7H">7H — грубый</option>
+            <option value="6G">6G — с зазором</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Материал заготовки</label>
+          <select id="mMat">
+            <option value="steel">Сталь / латунь / алюминий</option>
+            <option value="cast">Чугун / бронза</option>
+            <option value="ss">Нержавеющие стали</option>
+          </select>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" id="mCalcBtn" onclick="calcMetric()" aria-label="Рассчитать метрическую резьбу">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+    <div class="ibox" id="infoBoxMetric">
+      Выберите диаметр и шаг — нажмите <b>РАССЧИТАТЬ</b>.<br>
+      Программа вычислит: диаметры, допуски по ГОСТ 16093, свёрла по ГОСТ 19257-73.
+    </div>
+  </div>
+
+  <!-- RIGHT: RESULTS METRIC -->
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderMetric">📐 Результаты расчёта</div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('metric','main')">📋 Основные</div>
+        <div class="tab" onclick="showTab('metric','tol')">📏 Допуски</div>
+        <div class="tab" onclick="showTab('metric','drill')">🔩 Свёрла</div>
+        <div class="tab" onclick="showTab('metric','cut')">⚙ Резание</div>
+      </div>
+      <div class="tc active" id="tab-metric-main">
+        <div id="noResultMetric" class="nores"><span class="nores-ico">⚙</span>Введите параметры и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="mainResultMetric" style="display:none">
+          <div class="stitle">Обозначение</div>
+          <div id="threadDes"></div>
+          <div class="stitle">Диаметры резьбы <span class="gost-badge">ГОСТ 24705 / ISO 724</span></div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Наружный диаметр d</div><div class="rval" id="r-d">—</div><div class="rsub" id="r-d-range"></div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний диаметр d₂</div><div class="rval st" id="r-d2">—</div><div class="rsub" id="r-d2-range"></div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний диаметр d₃</div><div class="rval st" id="r-d1">—</div><div class="rsub" id="r-d1-range"></div></div>
+            <div class="rcard hi1"><div class="rlabel">Глубина профиля h</div><div class="rval" id="r-h">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div id="mDrillCards">
+            <div class="stitle">Отверстие под метчик <span class="gost-badge">ГОСТ 19257-73</span></div>
+            <div class="rgrid" id="mDrillCardGrid">
+              <div class="rcard"><div class="rlabel" id="mDrillLbl1">Сверло: сталь / латунь</div><div class="rval gn" id="r-drill-steel">—</div></div>
+              <div class="rcard"><div class="rlabel" id="mDrillLbl2">ГОСТ 19257-73, поле 6H</div><div class="rval gn" id="r-drill-cast">—</div></div>
+            </div>
+          </div>
+          <div class="stitle">Стержень под болт <span class="gost-badge">ГОСТ 19258-73</span></div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">Диаметр стержня мин.</div><div class="rval" id="r-rod-min">—</div></div>
+            <div class="rcard"><div class="rlabel">Диаметр стержня макс.</div><div class="rval" id="r-rod-max">—</div></div>
+          </div>
+          <div class="stitle">Профиль резьбы <span class="gost-badge">ISO 68-1</span></div>
+          <svg id="profileSvg" class="profile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 160" role="img" aria-label="Профиль метрической резьбы"></svg>
+        </div>
+      </div>
+      <div class="tc" id="tab-metric-tol">
+        <div id="tolResultMetric" class="nores"><span class="nores-ico">📏</span>Рассчитайте резьбу</div>
+        <div id="tolTableMetric" style="display:none">
+          <div class="stitle">Болт (наружная резьба) <span class="gost-badge">ГОСТ 16093 / ISO 965</span></div>
+          <div class="twrap"><table class="rt" id="tBolt"></table></div>
+          <br>
+          <div class="stitle">Гайка (внутренняя резьба)</div>
+          <div class="twrap"><table class="rt" id="tNut"></table></div>
+        </div>
+      </div>
+      <div class="tc" id="tab-metric-drill">
+        <div id="drillResultMetric" class="nores"><span class="nores-ico">🔩</span>Рассчитайте резьбу</div>
+        <div id="drillTableMetric" style="display:none">
+          <div class="stitle">Свёрла под метчик</div>
+          <div class="twrap"><table class="rt" id="tDrill"></table></div>
+          <div class="ref-toggle" onclick="toggleRef('drillRef1')"><span class="arr">▶</span> 📖 Справка по свёрлам</div>
+          <div class="ref-body" id="drillRef1">
+            <div class="ibox">
+              <b>ГОСТ 19257-73:</b> номинальный диаметр отверстия под метрическую резьбу (поле 6H) выбирается по таблицам стандарта (табл. 1 — крупный шаг, табл. 2 — мелкий шаг).<br>
+              <b>D₁</b> = d − 1.0825·P — минимальный (базовый) внутренний диаметр гайки.<br>
+              <b>d − P</b> — практическая оценка сверла для метрической резьбы.</div>
+          </div>
+          <br>
+          <div class="stitle visc-title">⚠ Материалы повышенной вязкости <span class="gost-badge">ГОСТ 19257-73 Прил.2</span></div>
+          <div class="twrap"><table class="rt" id="tDrillVisc"></table></div>
+          <div class="ref-toggle" onclick="toggleRef('drillRef2')"><span class="arr">▶</span> 📖 Справка по вязким материалам</div>
+          <div class="ref-body" id="drillRef2">
+            <div class="ibox warn">
+              <b>Почему отверстие больше?</b> При нарезании резьбы в вязких материалах происходит <b>подъём витка (вспучивание)</b> — металл упруго поднимается вверх, уменьшая фактический диаметр. Чтобы метчик не заклинило, отверстие сверлят на величину <b>A</b> больше стандартного.<br><br>
+              К группе вязких относятся:<br>
+              • <b>Нержавеющие и жаростойкие стали</b> (08Х18Н10, 12Х18Н10Т и др.) — ГОСТ 5632<br>
+              • <b>Жаропрочные сплавы на никелевой основе</b> (ЖС6, ЭП220 и др.) — ГОСТ 5632, 20072<br>
+              • <b>Титановые сплавы</b> (ВТ1, ВТ6 и др.)<br>
+              • <b>Алюминиевые сплавы</b> (Д16, АК6 и др.) — ГОСТ 4784<br>
+              • <b>Сплавы магния</b> — ГОСТ 804<br>
+              • <b>Латуни</b> — ГОСТ 15527<br><br>
+              <b>Рекомендация:</b> уточнять диаметр на первых 3–5 деталях партии — механические свойства конкретной плавки могут отличаться.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tc" id="tab-metric-cut">
+        <div id="cutResultMetric" class="nores"><span class="nores-ico">⚙</span>Рассчитайте резьбу</div>
+        <div id="cutTableMetric" style="display:none">
+          <div class="stitle">Режимы нарезания на токарном станке</div>
+          <div class="twrap"><table class="rt" id="tCut"></table></div>
+          <br>
+          <div class="stitle">Число проходов резца</div>
+          <div class="twrap"><table class="rt" id="tPasses"></table></div>
+          <div class="ibox">
+            <b>Угол профиля:</b> 60° (метрическая, дюймовая) · 55° (трубная Whitworth)<br>
+            <b>Установка резца:</b> строго ⊥ оси по шаблону 60°.<br>
+            <b>Глубина</b> убывает от прохода к проходу. Финиш 0.05–0.1 мм. Пружинный — без подачи.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: ДЮЙМОВЫЕ -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-inch">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">🔩 Дюймовая резьба <span class="gost-badge">ASME B1.1 / ISO 898</span></div>
+      <div class="pb">
+        <!-- ПОИСК ПО ПАРАМЕТРАМ -->
+        <div class="search-box">
+          <div class="search-title">🔍 Поиск по параметрам (∅ и шаг в мм)</div>
+          <div class="search-row">
+            <div class="field"><label>∅ мм (прибл.)</label><input type="number" id="inchSearchD" placeholder="6.35" step="0.01" min="0.5" max="40"></div>
+            <div class="field"><label>Шаг мм (прибл.)</label><input type="number" id="inchSearchP" placeholder="1.27" step="0.01" min="0.1" max="6"></div>
+            <button class="search-btn" onclick="searchInch()" aria-label="Поиск дюймовой резьбы">🔍 НАЙТИ</button>
+          </div>
+          <div id="inchSearchResults" class="search-results"></div>
+        </div>
+        <div class="field">
+          <label>Серия и размер</label>
+          <select id="iSize">
+            <optgroup label="── UNC (крупная) ──">
+              <option value="Nr1-64">Nr.1-64</option><option value="Nr2-56">Nr.2-56</option>
+              <option value="Nr3-48">Nr.3-48</option><option value="Nr4-40">Nr.4-40</option>
+              <option value="Nr5-40">Nr.5-40</option><option value="Nr6-32">Nr.6-32</option>
+              <option value="Nr8-32">Nr.8-32</option><option value="Nr10-24">Nr.10-24</option>
+              <option value="Nr12-24">Nr.12-24</option>
+              <option value="1/4-20">1/4"-20</option><option value="5/16-18">5/16"-18</option>
+              <option value="3/8-16">3/8"-16</option><option value="7/16-14">7/16"-14</option>
+              <option value="1/2-13">1/2"-13</option><option value="9/16-12">9/16"-12</option>
+              <option value="5/8-11">5/8"-11</option><option value="3/4-10">3/4"-10</option>
+              <option value="7/8-9">7/8"-9</option><option value="1-8">1"-8</option>
+            </optgroup>
+            <optgroup label="── UNF (мелкая) ──">
+              <option value="Nr0-80">Nr.0-80</option><option value="Nr1-72">Nr.1-72</option>
+              <option value="Nr2-64">Nr.2-64</option><option value="Nr3-56">Nr.3-56</option>
+              <option value="Nr4-48">Nr.4-48</option><option value="Nr5-44">Nr.5-44</option>
+              <option value="Nr6-40">Nr.6-40</option><option value="Nr8-36">Nr.8-36</option>
+              <option value="Nr10-32">Nr.10-32</option><option value="Nr12-28">Nr.12-28</option>
+              <option value="1/4-28">1/4"-28</option><option value="5/16-24">5/16"-24</option>
+              <option value="3/8-24">3/8"-24</option><option value="7/16-20">7/16"-20</option>
+              <option value="1/2-20">1/2"-20</option><option value="9/16-18">9/16"-18</option>
+              <option value="5/8-18">5/8"-18</option><option value="3/4-16">3/4"-16</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" id="iCalcBtn" onclick="calcInch()" aria-label="Рассчитать дюймовую резьбу">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderInch">📐 Дюймовая резьба</div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('inch','main')">📋 Основные</div>
+        <div class="tab" onclick="showTab('inch','tol')">📏 Допуски</div>
+        <div class="tab" onclick="showTab('inch','drill')">🔩 Свёрла</div>
+        <div class="tab" onclick="showTab('inch','cut')">⚙ Резание</div>
+      </div>
+      <div class="tc active" id="tab-inch-main">
+        <div id="noResultInch" class="nores"><span class="nores-ico">🔩</span>Выберите размер и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="mainResultInch" style="display:none">
+          <div class="stitle">Обозначение</div>
+          <div id="threadDesInch"></div>
+          <div class="stitle">Диаметры резьбы <span class="gost-badge">ASME B1.1</span></div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Наружный диаметр d</div><div class="rval" id="ri-d">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний диаметр d₂</div><div class="rval st" id="ri-d2">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний диаметр d₁</div><div class="rval st" id="ri-d1">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi1"><div class="rlabel">Шаг P</div><div class="rval" id="ri-p">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Отверстие под метчик</div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">∅ сверла</div><div class="rval gn" id="ri-drill">—</div></div>
+            <div class="rcard"><div class="rlabel">TPI (ниток/дюйм)</div><div class="rval" id="ri-tpi">—</div></div>
+          </div>
+          <div class="stitle">Профиль резьбы</div>
+          <svg id="profileSvgInch" class="profile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 160" role="img" aria-label="Профиль дюймовой резьбы"></svg>
+        </div>
+      </div>
+      <div class="tc" id="tab-inch-tol">
+        <div id="tolResultInch" class="nores"><span class="nores-ico">📏</span>Рассчитайте резьбу</div>
+        <div id="tolTableInch" style="display:none">
+          <div class="stitle">Параметры резьбы</div>
+          <div class="twrap"><table class="rt" id="tBoltInch"></table></div>
+        </div>
+      </div>
+      <div class="tc" id="tab-inch-drill">
+        <div id="drillResultInch" class="nores"><span class="nores-ico">🔩</span>Рассчитайте резьбу</div>
+        <div id="drillTableInch" style="display:none">
+          <div class="stitle">Свёрла под метчик</div>
+          <div class="twrap"><table class="rt" id="tDrillInch"></table></div>
+          <div class="ref-toggle" onclick="toggleRef('inchDrillRef')"><span class="arr">▶</span> 📖 Справка</div>
+          <div class="ref-body" id="inchDrillRef">
+            <div class="ibox"><b>Дюймовая резьба — угол профиля 60° (ASME B1.1)</b><br>Основной профиль: d₂ = d − 0.64952·P, d₁ = d − 1.08253·P, d₃ = d − 1.22687·P. Отверстие под метчик — по таблице ASME B1.1; для нержавеющих сталей увеличивать на A = 0.170·P.</div>
+          </div>
+        </div>
+      </div>
+      <div class="tc" id="tab-inch-cut">
+        <div id="cutResultInch" class="nores"><span class="nores-ico">⚙</span>Рассчитайте резьбу</div>
+        <div id="cutTableInch" style="display:none">
+          <div class="stitle">Режимы нарезания</div>
+          <div class="twrap"><table class="rt" id="tCutInch"></table></div>
+          <br>
+          <div class="stitle">Число проходов резца</div>
+          <div class="twrap"><table class="rt" id="tPassesInch"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: ТРУБНЫЕ -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-pipe">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">🚿 Трубная резьба <span class="gost-badge">ГОСТ 6357 / ISO 228</span></div>
+      <div class="pb">
+        <div class="field">
+          <label>Обозначение трубной резьбы</label>
+          <select id="pSize">
+            <option value="G1/8">G 1/8"</option><option value="G1/4">G 1/4"</option>
+            <option value="G3/8">G 3/8"</option><option value="G1/2">G 1/2"</option>
+            <option value="G5/8">G 5/8"</option><option value="G3/4">G 3/4"</option>
+            <option value="G7/8">G 7/8"</option><option value="G1">G 1"</option>
+            <option value="G1_1/4">G 1 1/4"</option><option value="G1_1/2">G 1 1/2"</option>
+            <option value="G2">G 2"</option><option value="G2_1/2">G 2 1/2"</option>
+            <option value="G3">G 3"</option><option value="G4">G 4"</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Класс точности</label>
+          <select id="pClass">
+            <option value="A">A — повышенный</option>
+            <option value="B">B — нормальный</option>
+          </select>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" id="pCalcBtn" onclick="calcPipe()" aria-label="Рассчитать трубную резьбу">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderPipe">🚿 Трубная резьба</div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('pipe','main')">📋 Основные</div>
+        <div class="tab" onclick="showTab('pipe','tol')">📏 Допуски</div>
+        <div class="tab" onclick="showTab('pipe','drill')">🔩 Свёрла</div>
+        <div class="tab" onclick="showTab('pipe','cut')">⚙ Резание</div>
+      </div>
+      <div class="tc active" id="tab-pipe-main">
+        <div id="noResultPipe" class="nores"><span class="nores-ico">🚿</span>Выберите размер и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="mainResultPipe" style="display:none">
+          <div id="threadDesPipe"></div>
+          <div class="stitle">Диаметры</div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Наружный d</div><div class="rval" id="rp-d">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний d₂</div><div class="rval st" id="rp-d2">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний d₁ (D₁)</div><div class="rval st" id="rp-d1">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi1"><div class="rlabel">Шаг P</div><div class="rval" id="rp-p">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Профиль (Whitworth 55°)</div>
+          <svg id="profileSvgPipe" class="profile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 160" role="img" aria-label="Профиль трубной резьбы"></svg>
+        </div>
+      </div>
+      <div class="tc" id="tab-pipe-tol">
+        <div id="tolResultPipe" class="nores"><span class="nores-ico">📏</span>Рассчитайте резьбу</div>
+        <div id="tolTablePipe" style="display:none">
+          <div class="stitle">Болт <span class="gost-badge">ГОСТ 6357</span></div>
+          <div class="twrap"><table class="rt" id="tBoltPipe"></table></div>
+          <br>
+          <div class="stitle">Гайка</div>
+          <div class="twrap"><table class="rt" id="tNutPipe"></table></div>
+        </div>
+      </div>
+      <div class="tc" id="tab-pipe-drill">
+        <div id="drillResultPipe" class="nores"><span class="nores-ico">🔩</span>Рассчитайте резьбу</div>
+        <div id="drillTablePipe" style="display:none">
+          <div class="stitle">Свёрла</div>
+          <div class="twrap"><table class="rt" id="tDrillPipe"></table></div>
+        </div>
+      </div>
+      <div class="tc" id="tab-pipe-cut">
+        <div id="cutResultPipe" class="nores"><span class="nores-ico">⚙</span>Рассчитайте резьбу</div>
+        <div id="cutTablePipe" style="display:none">
+          <div class="stitle">Режимы нарезания</div>
+          <div class="twrap"><table class="rt" id="tCutPipe"></table></div>
+          <br>
+          <div class="stitle">Число проходов</div>
+          <div class="twrap"><table class="rt" id="tPassesPipe"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: ТРАПЕЦЕИДАЛЬНЫЕ -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-trap">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">📐 Трапецеидальная резьба <span class="gost-badge">ГОСТ 9484 / ISO 2904</span></div>
+      <div class="pb">
+        <!-- поиск -->
+        <div class="search-box">
+          <div class="search-title">🔍 Поиск по параметрам</div>
+          <div class="search-row">
+            <div class="field"><label>∅ мм (прибл.)</label><input type="number" id="trapSearchD" placeholder="20" step="0.5" min="5" max="300"></div>
+            <div class="field"><label>Шаг мм (прибл.)</label><input type="number" id="trapSearchP" placeholder="4" step="0.5" min="1" max="50"></div>
+            <button class="search-btn" onclick="searchTrap()" aria-label="Поиск трапецеидальной резьбы">🔍 НАЙТИ</button>
+          </div>
+          <div id="trapSearchResults" class="search-results"></div>
+        </div>
+        <div class="field">
+          <label>Номинальный диаметр, мм</label>
+          <select id="trDiam" onchange="onTrapDiamChange()">
+            <option>10</option><option>12</option><option>14</option><option>16</option>
+            <option>18</option><option selected>20</option><option>22</option><option>24</option>
+            <option>26</option><option>28</option><option>30</option><option>32</option>
+            <option>36</option><option>40</option><option>44</option><option>48</option>
+            <option>52</option><option>55</option><option>60</option><option>65</option>
+            <option>70</option><option>75</option><option>80</option><option>90</option>
+            <option>100</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Шаг резьбы, мм</label>
+          <select id="trPitch"></select>
+        </div>
+        <div class="field">
+          <label>Поле допуска</label>
+          <select id="trTol">
+            <option value="7e">7e — нормальный</option>
+            <option value="8e">8e — широкий</option>
+            <option value="9e">9e — грубый</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Материал заготовки</label>
+          <select id="trMat">
+            <option value="steel">Сталь / латунь</option>
+            <option value="cast">Чугун / бронза</option>
+            <option value="ss">Нержавеющие стали</option>
+          </select>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" id="trCalcBtn" onclick="calcTrap()" aria-label="Рассчитать трапецеидальную резьбу">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderTrap">📐 Трапецеидальная резьба</div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('trap','main')">📋 Основные</div>
+        <div class="tab" onclick="showTab('trap','tol')">📏 Допуски</div>
+        <div class="tab" onclick="showTab('trap','drill')">🔩 Свёрла</div>
+        <div class="tab" onclick="showTab('trap','cut')">⚙ Резание</div>
+      </div>
+      <div class="tc active" id="tab-trap-main">
+        <div id="noResultTrap" class="nores"><span class="nores-ico">📐</span>Введите параметры и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="mainResultTrap" style="display:none">
+          <div class="stitle">Обозначение</div>
+          <div id="threadDesTrap"></div>
+          <div class="stitle">Диаметры <span class="gost-badge">ГОСТ 9484-81</span></div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Наружный d</div><div class="rval" id="rt-d">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний d₂</div><div class="rval st" id="rt-d2">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний болта d₃</div><div class="rval st" id="rt-d1">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi1"><div class="rlabel">Глубина профиля h</div><div class="rval" id="rt-h">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Отверстие под метчик</div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">∅ сверла</div><div class="rval gn" id="rt-drill">—</div><div class="rsub">мм</div></div>
+            <div class="rcard"><div class="rlabel">Стержень min</div><div class="rval" id="rt-rod">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Профиль (30°×30°) <span class="gost-badge">ГОСТ 9484</span></div>
+          <svg id="trapProfileSvg" class="profile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 160"></svg>
+        </div>
+      </div>
+      <div class="tc" id="tab-trap-tol">
+        <div id="tolResultTrap" class="nores"><span class="nores-ico">📏</span>Рассчитайте резьбу</div>
+        <div id="tolTableTrap" style="display:none">
+          <div class="stitle">Болт <span class="gost-badge">ГОСТ 9562-81</span></div>
+          <div class="twrap"><table class="rt" id="tBoltTrap"></table></div>
+          <br>
+          <div class="stitle">Гайка</div>
+          <div class="twrap"><table class="rt" id="tNutTrap"></table></div>
+        </div>
+      </div>
+      <div class="tc" id="tab-trap-drill">
+        <div id="drillResultTrap" class="nores"><span class="nores-ico">🔩</span>Рассчитайте резьбу</div>
+        <div id="drillTableTrap" style="display:none">
+          <div class="stitle">Свёрла</div>
+          <div class="twrap"><table class="rt" id="tDrillTrap"></table></div>
+          <div class="ref-toggle" onclick="toggleRef('trapDrillRef')"><span class="arr">▶</span> 📖 Справка</div>
+          <div class="ref-body" id="trapDrillRef">
+            <div class="ibox"><b>Трапецеидальная резьба — угол профиля 30° (ГОСТ 9484 / ISO 2901)</b><br>d₂ = d − 0.5·P; d₃ = d − P − 2·ac; D₁ = d − P; D₄ = d + 2·ac. Отверстие под метчик ≈ D₁. Для нержавеющих сталей: D₁ + A, A = 0.170·P.</div>
+          </div>
+        </div>
+      </div>
+      <div class="tc" id="tab-trap-cut">
+        <div id="cutResultTrap" class="nores"><span class="nores-ico">⚙</span>Рассчитайте резьбу</div>
+        <div id="cutTableTrap" style="display:none">
+          <div class="stitle">Режимы нарезания</div>
+          <div class="twrap"><table class="rt" id="tCutTrap"></table></div>
+          <br>
+          <div class="stitle">Число проходов</div>
+          <div class="twrap"><table class="rt" id="tPassesTrap"></table></div>
+          <div class="ibox"><b>Угол профиля трапецеидальной резьбы: 30°</b><br>Черновые проходы — с боковой подачей (угол 15°). Чистовые — по профилю резца.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: КОНИЧЕСКИЕ -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-conical">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">🔺 Конические резьбы <span class="gost-badge">ГОСТ 6111 / ISO 7-1</span></div>
+      <div class="pb">
+        <div class="field">
+          <label>Тип конической резьбы</label>
+          <select id="conType" onchange="onConTypeChange()">
+            <option value="K_metric">К — коническая метрическая (ГОСТ 25229)</option>
+            <option value="NPT">NPT — американская конич. трубная (ANSI B1.20.1)</option>
+            <option value="BSPT">BSPT/Rc — британская конич. трубная (ISO 7-1)</option>
+            <option value="R_GOST">R — коническая трубная по ГОСТ 6111-52</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Размер</label>
+          <select id="conSize"></select>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" onclick="calcConical()" aria-label="Рассчитать коническую резьбу">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+    <div class="ibox">
+      <b>Конические резьбы</b> обеспечивают герметичность без уплотнителя за счёт самоуплотнения по конусу 1:16 (труб. метр.) или 1:16 (NPT/BSPT). Применяются в гидравлике, пневматике, газовых трубопроводах.
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderCon">🔺 Конические резьбы</div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('con','main')">📋 Основные</div>
+        <div class="tab" onclick="showTab('con','tol')">📏 Допуски</div>
+      </div>
+      <div class="tc active" id="tab-con-main">
+        <div id="noResultCon" class="nores"><span class="nores-ico">🔺</span>Выберите тип и размер,<br>нажмите <b>РАССЧИТАТЬ</b></div>
+        <div id="mainResultCon" style="display:none">
+          <div id="threadDesCon"></div>
+          <div class="stitle">Диаметры в основной плоскости</div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Нар. диаметр d (ОП)</div><div class="rval" id="rc-d">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний d₂ (ОП)</div><div class="rval st" id="rc-d2">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний d₁ (ОП)</div><div class="rval st" id="rc-d1">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi1"><div class="rlabel">Конус (угол полуугла)</div><div class="rval" id="rc-taper">—</div></div>
+          </div>
+          <div class="stitle">Параметры конуса</div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">Шаг P</div><div class="rval" id="rc-p">—</div><div class="rsub">мм</div></div>
+            <div class="rcard"><div class="rlabel">Длина нарезки</div><div class="rval" id="rc-len">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Профиль конической резьбы</div>
+          <svg id="conProfileSvg" class="profile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 160"></svg>
+        </div>
+      </div>
+      <div class="tc" id="tab-con-tol">
+        <div id="tolResultCon" class="nores"><span class="nores-ico">📏</span>Рассчитайте резьбу</div>
+        <div id="tolTableCon" style="display:none">
+          <div class="stitle">Параметры и допуски</div>
+          <div class="twrap"><table class="rt" id="tBoltCon"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: БУРОВЫЕ -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-drilling">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">⛏ Буровые и замковые резьбы <span class="gost-badge">ГОСТ 27834 / API Spec 7</span></div>
+      <div class="pb">
+        <div class="field">
+          <label>Тип буровой резьбы</label>
+          <select id="drillThreadType" onchange="onDrillTypeChange()">
+            <option value="NC">NC — Numbers Connection (API Spec 7)</option>
+            <option value="REG">REG — Regular (API Spec 7)</option>
+            <option value="FH">FH — Full Hole (API Spec 7)</option>
+            <option value="PAC">PAC — Proprietary (смешанная)</option>
+            <option value="ZN">ЗН — Замок нормальный (ГОСТ 27834)</option>
+            <option value="ZS">ЗС — Замок суженный (ГОСТ 27834)</option>
+            <option value="ZSH">ЗШ — Замок широкий (ГОСТ 27834)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Размер</label>
+          <select id="drillThreadSize"></select>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" onclick="calcDrillThread()" aria-label="Рассчитать буровую резьбу">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+    <div class="ibox">
+      <b>Буровые (замковые) резьбы</b> применяются в нефтегазовой отрасли для соединения бурильных труб и замков. Угол профиля 60°, конус 1:6 (для API) или специальный. Все размеры — в соответствии с API Spec 7 и ГОСТ 27834.
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderDrill">⛏ Буровые резьбы</div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('drill','main')">📋 Основные</div>
+        <div class="tab" onclick="showTab('drill','tol')">📏 Допуски</div>
+      </div>
+      <div class="tc active" id="tab-drill-main">
+        <div id="noResultDrill" class="nores"><span class="nores-ico">⛏</span>Выберите тип и размер,<br>нажмите <b>РАССЧИТАТЬ</b></div>
+        <div id="mainResultDrill" style="display:none">
+          <div id="threadDesDrill"></div>
+          <div class="stitle">Диаметры замковой резьбы</div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Наружный d</div><div class="rval" id="rd-d">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний d₂</div><div class="rval st" id="rd-d2">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний d₁</div><div class="rval st" id="rd-d1">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi1"><div class="rlabel">Шаг P</div><div class="rval" id="rd-p">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Конус и длина</div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">Конусность</div><div class="rval" id="rd-taper">—</div></div>
+            <div class="rcard"><div class="rlabel">Длина резьбы</div><div class="rval" id="rd-len">—</div><div class="rsub">мм</div></div>
+          </div>
+          <div class="stitle">Профиль буровой резьбы</div>
+          <svg id="drillProfileSvg" class="profile-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 160"></svg>
+        </div>
+      </div>
+      <div class="tc" id="tab-drill-tol">
+        <div id="tolResultDrill" class="nores"><span class="nores-ico">📏</span>Рассчитайте резьбу</div>
+        <div id="tolTableDrill" style="display:none">
+          <div class="stitle">Параметры и допуски <span class="gost-badge">API Spec 7 / ГОСТ 27834</span></div>
+          <div class="twrap"><table class="rt" id="tBoltDrill"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: УНИВЕРСАЛЬНЫЙ КАЛЬКУЛЯТОР -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-unicalc">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">🧮 Универсальный калькулятор резьбы</div>
+      <div class="pb">
+        <div class="field">
+          <label>Тип резьбы</label>
+          <select id="ucType" onchange="onUcTypeChange()">
+            <option value="metric60">Метрическая 60° (М)</option>
+            <option value="inch60">Дюймовая UNC/UNF 60°</option>
+            <option value="pipe55">Трубная Витворта 55° (G)</option>
+            <option value="trap30">Трапецеидальная 30° (Tr)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="ucDiamLabel">Наружный диаметр d</label>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input type="number" id="ucDiam" value="10" min="0.01" max="500" step="0.01" style="flex:1">
+            <select id="ucDiamUnit" onchange="ucConvertDiam()" style="width:auto;min-width:80px;flex:0 0 auto">
+              <option value="mm" selected>мм</option>
+              <option value="inch">дюйм</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label id="ucPitchLabel">Шаг резьбы</label>
+          <div style="display:flex;gap:8px;align-items:stretch">
+            <input type="number" id="ucPitch" value="1.5" min="0.01" max="100" step="0.01" style="flex:1">
+            <select id="ucPitchUnit" onchange="ucConvertPitch()" style="width:auto;min-width:80px;flex:0 0 auto">
+              <option value="mm" selected>мм</option>
+              <option value="tpi">TPI</option>
+            </select>
+          </div>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" onclick="calcUniversal()" aria-label="Рассчитать по формулам">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+    <div class="ibox" id="infoBoxUc">
+      Введите произвольные диаметр и шаг — калькулятор вычислит все геометрические параметры резьбы по стандартным формулам.<br>
+      <b>Не привязан к таблицам ГОСТ</b> — подходит для нестандартных размеров.
+    </div>
+  </div>
+
+  <!-- RIGHT: RESULTS -->
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderUc">📐 Результаты расчёта</div>
+      <div class="tc active" id="tab-uc-main" style="display:block">
+        <div id="noResultUc" class="nores"><span class="nores-ico">🧮</span>Введите параметры и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="ucResult" style="display:none">
+          <div class="stitle">Обозначение</div>
+          <div id="ucDesignation" style="font-size:1.4rem;font-weight:800;margin-bottom:18px;color:var(--gold2)"></div>
+
+          <div class="stitle">Основные диаметры</div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Наружный d</div><div class="rval" id="uc-d">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Средний d₂</div><div class="rval st" id="uc-d2">—</div><div class="rsub">мм</div></div>
+            <div class="rcard hi2"><div class="rlabel">Внутренний d₁</div><div class="rval st" id="uc-d1">—</div><div class="rsub">мм</div></div>
+            <div class="rcard"><div class="rlabel">Внутр. гайки D₁</div><div class="rval gn" id="uc-D1">—</div><div class="rsub">мм</div></div>
+          </div>
+
+          <div class="stitle">Геометрия профиля</div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">Шаг P</div><div class="rval" id="uc-P">—</div><div class="rsub">мм</div></div>
+            <div class="rcard"><div class="rlabel">Высота H</div><div class="rval" id="uc-H">—</div><div class="rsub">мм (теор.)</div></div>
+            <div class="rcard"><div class="rlabel">Раб. высота h</div><div class="rval" id="uc-h">—</div><div class="rsub">мм</div></div>
+            <div class="rcard"><div class="rlabel">Угол профиля</div><div class="rval" id="uc-angle">—</div><div class="rsub" id="uc-angle-sub"></div></div>
+          </div>
+
+          <div class="stitle">Свёрла и заготовки</div>
+          <div class="rgrid">
+            <div class="rcard hi1"><div class="rlabel">Сверло ∅</div><div class="rval" id="uc-drill">—</div><div class="rsub">мм (≈ d₁)</div></div>
+            <div class="rcard"><div class="rlabel">Стержень ∅</div><div class="rval" id="uc-rod">—</div><div class="rsub">мм (≈ d)</div></div>
+          </div>
+
+          <div class="stitle">Площади сечений</div>
+          <div class="rgrid">
+            <div class="rcard"><div class="rlabel">По d₁</div><div class="rval" id="uc-area1">—</div><div class="rsub">мм²</div></div>
+            <div class="rcard"><div class="rlabel">По d₂</div><div class="rval" id="uc-area2">—</div><div class="rsub">мм²</div></div>
+          </div>
+
+          <div class="stitle">Проходы нарезания</div>
+          <div class="twrap"><table class="rt" id="ucPassTable"></table></div>
+
+          <div class="ibox" id="ucFormulas" style="margin-top:18px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: УНИВЕРСАЛЬНАЯ ДЕЛИТЕЛЬНАЯ ГОЛОВКА -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-udg">
+<div class="main">
+  <div>
+    <div class="panel">
+      <div class="ph">🧭 Универсальная делительная головка (УДГ)</div>
+      <div class="pb">
+        <div class="field">
+          <label>Передаточное число головки N (1:40 → 40)</label>
+          <input type="number" id="udgN" value="40" min="1" max="200" step="1">
+        </div>
+        <div class="field">
+          <label>Режим расчёта</label>
+          <select id="udgMode" onchange="udgModeChange()">
+            <option value="simple">Простое деление на z частей</option>
+            <option value="angle">Угловое деление (задать угол)</option>
+            <option value="diff">Дифференциальное (подбор z₀ и гитары)</option>
+          </select>
+        </div>
+        <div class="field" id="udgZField">
+          <label>Число делений z (зубьев, шлицов, граней)</label>
+          <input type="number" id="udgZ" value="30" min="2" max="2000" step="1">
+        </div>
+        <div class="field" id="udgAngleField" style="display:none">
+          <label>Угол поворота α, градусы (например 15 или 15.5)</label>
+          <input type="number" id="udgAngle" value="15" step="0.01">
+        </div>
+        <div class="field">
+          <label>Набор дисков — числа отверстий через запятую</label>
+          <textarea id="udgPlates" rows="2" style="width:100%">15,16,17,18,19,20,21,23,24,25,27,29,30,31,33,37,39,41,43,47,49,53,54,57,58,59,62,66</textarea>
+        </div>
+        <div class="field">
+          <label>Набор сменных шестерён — число зубьев через запятую</label>
+          <textarea id="udgGears" rows="2" style="width:100%">20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,110,120</textarea>
+        </div>
+        <div class="desk-btn">
+          <hr class="div">
+          <button class="btn" id="udgCalcBtn" onclick="calcUdg()">▶ РАССЧИТАТЬ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="ph" id="resHeaderUdg">🧭 Результат</div>
+      <div class="tc active" id="tab-udg-main" style="display:block">
+        <div id="noResultUdg" class="nores"><span class="nores-ico">🧭</span>Введите параметры и нажмите<br><b>РАССЧИТАТЬ</b></div>
+        <div id="udgResult" style="display:none">
+          <div id="udgSummary"></div>
+          <div id="udgTable"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div style="max-width:1140px;margin:0 auto;padding:0 16px 80px">
+  <div class="panel">
+    <div class="ph">📖 Справка по УДГ — для начинающих</div>
+    <div class="pb">
+      <div class="ref-toggle" onclick="toggleRef('udgHelp1')"><span class="arr">▶</span> 1. Что такое УДГ и что значит 1:40</div>
+      <div class="ref-body" id="udgHelp1">
+        <div class="ibox">
+          <b>Универсальная делительная головка (УДГ)</b> поворачивает заготовку на заданный угол и позволяет делить окружность на равные части: зубья шестерён, шлицы, грани, отверстия.<br><br>
+          <b>Передаточное число 1:40</b> означает: <b>40 полных оборотов рукоятки = 1 оборот шпинделя (заготовки)</b>. Один оборот рукоятки = 360° / 40 = <b>9°</b>.<br>
+          Если у вашей головки другое число (например 1:24 или 1:32), укажите его в поле N — формулы автоматически пересчитаются.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp2')"><span class="arr">▶</span> 2. Простое деление — основной режим</div>
+      <div class="ref-body" id="udgHelp2">
+        <div class="ibox">
+          Чтобы разделить окружность на <b>z</b> равных частей, рукоятку надо повернуть на<br>
+          <b>i = N / z</b> оборотов.<br><br>
+          Вычисляем: <b>N / z = q + r/z</b>, где q — целых оборотов, r/z — дробная часть.<br>
+          Дробь переводим в отверстия делительного диска: на окружности с <b>H</b> отверстиями нужно переставить фиксатор на<br>
+          <b>k = r · H / z</b> отверстий.<br><br>
+          <b>Пример:</b> z = 30, N = 40: 40/30 = 1 + 1/3. На диске с 24 отверстиями: k = (1/3)·24 = 8. Значит: <b>1 полный оборот + 8 отверстий на круге 24</b>.<br><br>
+          <b>Как считать отверстия:</b> фиксатор ставят в отверстие круга H; поворачивают рукоятку на q полных оборотов и дополнительно k отверстий (считают именно отверстия, а не промежутки). Раздвижной сектор удобно выставить по k отверстиям, чтобы не сбиться при повторении.<br><br>
+          Диск подходит, если <b>H</b> делится на <b>z / НОД(z, N)</b>. Если ни один круг не подходит — калькулятор подскажет дифференциальное деление.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp3')"><span class="arr">▶</span> 3. Угловое деление</div>
+      <div class="ref-body" id="udgHelp3">
+        <div class="ibox">
+          Для поворота на угол α (в градусах):<br>
+          <b>i = α · N / 360</b> оборотов рукоятки.<br><br>
+          При N = 40: один оборот = 9°, одно отверстие на круге H стоит 9°/H. Например, на круге 54 отверстия цена деления — 10 угловых минут.<br>
+          Калькулятор показывает ближайшее достижимое сочетание и погрешность в угловых минутах, если точного попадания на диск нет.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp4')"><span class="arr">▶</span> 4. Дифференциальное деление</div>
+      <div class="ref-body" id="udgHelp4">
+        <div class="ibox">
+          Применяется, когда простое деление не получается (например, z = 63, 67, 127): диск не имеет нужного числа отверстий.<br><br>
+          Порядок:<br>
+          1. Выбирают вспомогательное <b>z₀</b> рядом с z, для которого простое деление выполнимо.<br>
+          2. Рукоятку настраивают на простое деление <b>N / z₀</b> (как в п. 2).<br>
+          3. Шпиндель с помощью сменных шестерён вращает делительный диск; передаточное отношение гитары:<br>
+          <b>i = N · (z₀ − z) / z₀</b>.<br>
+          Знак «минус» означает, что диск должен вращаться в противоположную сторону — ставят дополнительную паразитную шестерню; знак «плюс» — прямое вращение.<br><br>
+          В этом режиме фиксатор делительного диска отключают (или следуют схеме паспорта головки), а после работы обязательно убирают люфт гитары. Точную схему установки шестерён и порядок включения смотрите в паспорте своей УДГ.
+        </div>
+      </div>
+      <div class="ref-toggle" onclick="toggleRef('udgHelp5')"><span class="arr">▶</span> 5. Наборы дисков и шестерён</div>
+      <div class="ref-body" id="udgHelp5">
+        <div class="ibox">
+          В полях выше указаны типовые наборы. <b>Сверьте их с паспортом своей головки</b> — у разных моделей (НГФ-110, 6Р82 и др.) число отверстий на дисках и набор сменных шестерён может отличаться. Списки можно править: числа вводятся через запятую, порядок не важен.<br><br>
+          Если в наборе нет нужной шестерни, можно добавить свою (например 127 зубьев для некоторых задач), после чего нажать «Рассчитать» заново.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════ -->
+<!-- SECTION: СПРАВОЧНИК -->
+<!-- ════════════════════════════════════════════ -->
+<div class="main-section" id="sec-ref">
+  <div style="max-width:1140px;margin:0 auto;padding:20px 16px 80px">
+    <div class="panel">
+      <div class="ph">📚 Справочник по видам резьб</div>
+      <div class="ref-grid" id="refGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE: sticky calculate button -->
+<div class="mob-btn" id="mobBtnArea">
+  <button class="btn" id="mobCalcBtn" onclick="mobileCalc()">▶ РАССЧИТАТЬ</button>
+</div>
+</div><!-- /clip-wrap -->
+
+<script>
+// ══════════════════════════════════════════════════════
+// ДАННЫЕ: метрические резьбы (ГОСТ 24705)
+// ══════════════════════════════════════════════════════
+const METRIC_DATA = {
+  1:   { coarse:0.25, pitches:[0.25,0.2], drills:{0.25:{s:0.75,c:0.75}, 0.2:{s:0.8,c:0.8}}, rods:{0.25:{min:0.93,max:0.97}, 0.2:{min:0.94,max:0.98}} },
+  1.1: { coarse:0.25, pitches:[0.25,0.2], drills:{0.25:{s:0.85,c:0.85}, 0.2:{s:0.9,c:0.9}}, rods:{0.25:{min:1.03,max:1.07}, 0.2:{min:1.04,max:1.08}} },
+  1.2: { coarse:0.25, pitches:[0.25,0.2], drills:{0.25:{s:0.95,c:0.95}, 0.2:{s:1.0,c:1.0}}, rods:{0.25:{min:1.13,max:1.17}, 0.2:{min:1.14,max:1.18}} },
+  1.4: { coarse:0.3,  pitches:[0.3,0.2],  drills:{0.3:{s:1.1,c:1.1}, 0.2:{s:1.2,c:1.2}},   rods:{0.3:{min:1.32,max:1.36}, 0.2:{min:1.34,max:1.38}} },
+  1.6: { coarse:0.35, pitches:[0.35,0.2], drills:{0.35:{s:1.25,c:1.25}, 0.2:{s:1.4,c:1.4}}, rods:{0.35:{min:1.51,max:1.55}, 0.2:{min:1.54,max:1.58}} },
+  1.8: { coarse:0.35, pitches:[0.35,0.2], drills:{0.35:{s:1.45,c:1.45}, 0.2:{s:1.6,c:1.6}}, rods:{0.35:{min:1.71,max:1.75}, 0.2:{min:1.74,max:1.78}} },
+  2:   { coarse:0.4,  pitches:[0.4,0.25], drills:{0.4:{s:1.6,c:1.6}, 0.25:{s:1.75,c:1.75}}, rods:{0.4:{min:1.9,max:1.95}, 0.25:{min:1.93,max:1.97}} },
+  2.2: { coarse:0.45, pitches:[0.45,0.25], drills:{0.45:{s:1.75,c:1.75}, 0.25:{s:1.95,c:1.95}}, rods:{0.45:{min:2.09,max:2.15}, 0.25:{min:2.13,max:2.17}} },
+  2.5: { coarse:0.45, pitches:[0.45,0.35], drills:{0.45:{s:2.05,c:2.05}, 0.35:{s:2.15,c:2.15}}, rods:{0.45:{min:2.39,max:2.45}, 0.35:{min:2.41,max:2.45}} },
+  3:   { coarse:0.5,  pitches:[0.5,0.35],  drills:{0.5:{s:2.5,c:2.5}, 0.35:{s:2.65,c:2.65}}, rods:{0.5:{min:2.88,max:2.94}, 0.35:{min:2.91,max:2.95}} },
+  3.5: { coarse:0.6,  pitches:[0.6,0.35],  drills:{0.6:{s:2.9,c:2.9}, 0.35:{s:3.15,c:3.15}}, rods:{0.6:{min:3.37,max:3.44}, 0.35:{min:3.41,max:3.45}} },
+  4:   { coarse:0.7,  pitches:[0.7,0.5],   drills:{0.7:{s:3.3,c:3.3}, 0.5:{s:3.5,c:3.5}}, rods:{0.7:{min:3.86,max:3.94}, 0.5:{min:3.88,max:3.94}} },
+  4.5: { coarse:0.75, pitches:[0.75,0.5],  drills:{0.75:{s:3.75,c:3.75}, 0.5:{s:4.0,c:4.0}}, rods:{0.75:{min:4.35,max:4.44}, 0.5:{min:4.38,max:4.44}} },
+  5:   { coarse:0.8,  pitches:[0.8,0.5],   drills:{0.8:{s:4.2,c:4.2}, 0.5:{s:4.5,c:4.5}}, rods:{0.8:{min:4.84,max:4.94}, 0.5:{min:4.88,max:4.94}} },
+  5.5: { coarse:null, pitches:[0.5],        drills:{0.5:{s:5.0,c:5.0}}, rods:{0.5:{min:5.38,max:5.44}} },
+  6:   { coarse:1.0,  pitches:[1.0,0.75,0.5], drills:{1.0:{s:5.1,c:4.95}, 0.75:{s:5.3,c:5.2}, 0.5:{s:5.6,c:5.5}}, rods:{1.0:{min:5.82,max:5.92}, 0.75:{min:5.85,max:5.94}, 0.5:{min:5.88,max:5.94}} },
+  7:   { coarse:1.0,  pitches:[1.0,0.75,0.5], drills:{1.0:{s:6.1,c:5.95}, 0.75:{s:6.3,c:6.2}, 0.5:{s:6.6,c:6.5}}, rods:{1.0:{min:6.82,max:6.92}, 0.75:{min:6.85,max:6.94}, 0.5:{min:6.88,max:6.94}} },
+  8:   { coarse:1.25, pitches:[1.25,1.0,0.75,0.5], drills:{1.25:{s:6.8,c:6.7}, 1.0:{s:7.1,c:7.0}, 0.75:{s:7.3,c:7.2}, 0.5:{s:7.6,c:7.5}}, rods:{1.25:{min:7.79,max:7.9}, 1.0:{min:7.82,max:7.92}, 0.75:{min:7.85,max:7.94}, 0.5:{min:7.88,max:7.94}} },
+  9:   { coarse:1.25, pitches:[1.25,1.0,0.75,0.5], drills:{1.25:{s:7.8,c:7.7}, 1.0:{s:8.1,c:8.0}, 0.75:{s:8.3,c:8.2}, 0.5:{s:8.6,c:8.5}}, rods:{1.25:{min:8.79,max:8.9}, 1.0:{min:8.82,max:8.92}, 0.75:{min:8.85,max:8.94}, 0.5:{min:8.88,max:8.94}} },
+  10:  { coarse:1.5,  pitches:[1.5,1.25,1.0,0.75,0.5], drills:{1.5:{s:8.6,c:8.4}, 1.25:{s:8.8,c:8.7}, 1.0:{s:9.0,c:8.9}, 0.75:{s:9.3,c:9.2}, 0.5:{s:9.6,c:9.5}}, rods:{1.5:{min:9.76,max:9.88}, 1.25:{min:9.79,max:9.9}, 1.0:{min:9.82,max:9.92}, 0.75:{min:9.85,max:9.94}, 0.5:{min:9.88,max:9.94}} },
+  11:  { coarse:1.5,  pitches:[1.5,1.0,0.75,0.5], drills:{1.5:{s:9.6,c:9.4}, 1.0:{s:10.1,c:10.0}, 0.75:{s:10.3,c:10.2}, 0.5:{s:10.6,c:10.5}}, rods:{1.5:{min:10.76,max:10.88}, 1.0:{min:10.82,max:10.92}} },
+  12:  { coarse:1.75, pitches:[1.75,1.5,1.25,1.0,0.75,0.5], drills:{1.75:{s:10.3,c:10.1}, 1.5:{s:10.6,c:10.4}, 1.25:{s:10.8,c:10.7}, 1.0:{s:11.1,c:11.0}, 0.75:{s:11.3,c:11.2}, 0.5:{s:11.6,c:11.5}}, rods:{1.75:{min:11.73,max:11.86}, 1.5:{min:11.76,max:11.88}, 1.25:{min:11.79,max:11.9}, 1.0:{min:11.82,max:11.92}, 0.75:{min:11.85,max:11.94}} },
+  14:  { coarse:2.0,  pitches:[2.0,1.5,1.25,1.0,0.75,0.5], drills:{2.0:{s:12.1,c:11.9}, 1.5:{s:12.6,c:12.4}, 1.25:{s:12.8,c:12.7}, 1.0:{s:13.1,c:13.0}, 0.75:{s:13.3,c:13.2}, 0.5:{s:13.6,c:13.5}}, rods:{2.0:{min:13.71,max:13.84}, 1.5:{min:13.76,max:13.88}, 1.0:{min:13.82,max:13.92}} },
+  15:  { coarse:null, pitches:[1.5,1.0], drills:{1.5:{s:13.6,c:13.4}, 1.0:{s:14.1,c:14.0}}, rods:{1.5:{min:14.76,max:14.88}} },
+  16:  { coarse:2.0,  pitches:[2.0,1.5,1.0,0.75,0.5], drills:{2.0:{s:14.1,c:13.9}, 1.5:{s:14.6,c:14.4}, 1.0:{s:15.1,c:15.0}, 0.75:{s:15.3,c:15.2}, 0.5:{s:15.6,c:15.5}}, rods:{2.0:{min:15.71,max:15.84}, 1.5:{min:15.76,max:15.88}, 1.0:{min:15.82,max:15.92}} },
+  17:  { coarse:null, pitches:[1.5,1.0], drills:{1.5:{s:15.6,c:15.4}, 1.0:{s:16.1,c:16.0}}, rods:{1.5:{min:16.76,max:16.88}} },
+  18:  { coarse:2.5,  pitches:[2.5,2.0,1.5,1.0,0.75,0.5], drills:{2.5:{s:15.6,c:15.3}, 2.0:{s:16.1,c:15.9}, 1.5:{s:16.6,c:16.4}, 1.0:{s:17.1,c:17.0}, 0.75:{s:17.3,c:17.2}, 0.5:{s:17.6,c:17.5}}, rods:{2.5:{min:17.66,max:17.84}, 2.0:{min:17.71,max:17.84}, 1.5:{min:17.76,max:17.88}} },
+  20:  { coarse:2.5,  pitches:[2.5,2.0,1.5,1.0,0.75,0.5], drills:{2.5:{s:17.6,c:17.3}, 2.0:{s:18.1,c:17.9}, 1.5:{s:18.6,c:18.4}, 1.0:{s:19.1,c:19.0}, 0.75:{s:19.3,c:19.2}, 0.5:{s:19.6,c:19.5}}, rods:{2.5:{min:19.66,max:19.84}, 2.0:{min:19.71,max:19.84}, 1.5:{min:19.76,max:19.88}} },
+  22:  { coarse:2.5,  pitches:[2.5,2.0,1.5,1.0,0.75,0.5], drills:{2.5:{s:19.6,c:19.3}, 2.0:{s:20.1,c:19.9}, 1.5:{s:20.6,c:20.4}, 1.0:{s:21.1,c:21.0}, 0.75:{s:21.3,c:21.2}, 0.5:{s:21.6,c:21.5}}, rods:{2.5:{min:21.66,max:21.84}, 2.0:{min:21.71,max:21.84}} },
+  24:  { coarse:3.0,  pitches:[3.0,2.0,1.5,1.0,0.75], drills:{3.0:{s:21.1,c:20.8}, 2.0:{s:22.1,c:21.9}, 1.5:{s:22.6,c:22.4}, 1.0:{s:23.1,c:23.0}, 0.75:{s:23.3,c:23.2}}, rods:{3.0:{min:23.62,max:23.84}, 2.0:{min:23.71,max:23.84}, 1.5:{min:23.76,max:23.88}} },
+  25:  { coarse:null, pitches:[2.0,1.5,1.0], drills:{2.0:{s:23.1,c:22.9}, 1.5:{s:23.6,c:23.4}, 1.0:{s:24.1,c:24.0}}, rods:{2.0:{min:24.71,max:24.84}} },
+  27:  { coarse:3.0,  pitches:[3.0,2.0,1.5,1.0,0.75], drills:{3.0:{s:24.1,c:23.8}, 2.0:{s:25.1,c:24.9}, 1.5:{s:25.6,c:25.4}, 1.0:{s:26.1,c:26.0}, 0.75:{s:26.3,c:26.2}}, rods:{3.0:{min:26.62,max:26.84}, 2.0:{min:26.71,max:26.84}} },
+  30:  { coarse:3.5,  pitches:[3.5,3.0,2.0,1.5,1.0,0.75], drills:{3.5:{s:26.7,c:26.3}, 3.0:{s:27.1,c:26.8}, 2.0:{s:28.1,c:27.9}, 1.5:{s:28.6,c:28.4}, 1.0:{s:29.1,c:29.0}, 0.75:{s:29.3,c:29.2}}, rods:{3.5:{min:29.57,max:29.84}, 3.0:{min:29.62,max:29.84}, 2.0:{min:29.71,max:29.84}} },
+  33:  { coarse:3.5,  pitches:[3.5,2.0,1.5], drills:{3.5:{s:29.7,c:29.3}, 2.0:{s:31.1,c:30.9}, 1.5:{s:31.6,c:31.4}}, rods:{3.5:{min:32.57,max:32.84}} },
+  36:  { coarse:4.0,  pitches:[4.0,3.0,2.0,1.5], drills:{4.0:{s:32.1,c:31.7}, 3.0:{s:33.1,c:32.8}, 2.0:{s:34.1,c:33.9}, 1.5:{s:34.6,c:34.4}}, rods:{4.0:{min:35.52,max:35.8}, 3.0:{min:35.62,max:35.84}, 2.0:{min:35.71,max:35.84}} },
+  39:  { coarse:4.0,  pitches:[4.0,3.0,2.0,1.5], drills:{4.0:{s:35.1,c:34.7}, 3.0:{s:36.1,c:35.8}, 2.0:{s:37.1,c:36.9}, 1.5:{s:37.6,c:37.4}}, rods:{4.0:{min:38.52,max:38.8}} },
+  42:  { coarse:4.5,  pitches:[4.5,4.0,3.0,2.0,1.5], drills:{4.5:{s:37.6,c:37.1}, 4.0:{s:38.1,c:37.7}, 3.0:{s:39.1,c:38.8}, 2.0:{s:40.1,c:39.9}, 1.5:{s:40.6,c:40.4}}, rods:{4.5:{min:41.47,max:41.8}} },
+  45:  { coarse:4.5,  pitches:[4.5,4.0,3.0,2.0,1.5], drills:{4.5:{s:40.6,c:40.1}, 4.0:{s:41.1,c:40.7}, 3.0:{s:42.1,c:41.8}, 2.0:{s:43.1,c:42.9}, 1.5:{s:43.6,c:43.4}}, rods:{4.5:{min:44.47,max:44.8}} },
+  48:  { coarse:5.0,  pitches:[5.0,4.0,3.0,2.0,1.5], drills:{5.0:{s:43.1,c:42.6}, 4.0:{s:44.1,c:43.7}, 3.0:{s:45.1,c:44.8}, 2.0:{s:46.1,c:45.9}, 1.5:{s:46.6,c:46.4}}, rods:{5.0:{min:47.42,max:47.8}} },
+  50:  { coarse:5.0,  pitches:[5.0,4.0,3.0,2.0,1.5], drills:{5.0:{s:45.1,c:44.6}, 4.0:{s:46.1,c:45.7}, 3.0:{s:47.1,c:46.8}, 2.0:{s:48.1,c:47.9}, 1.5:{s:48.6,c:48.4}}, rods:{5.0:{min:49.42,max:49.8}, 2.0:{min:49.71,max:49.84}} },
+  52:  { coarse:5.0,  pitches:[5.0,4.0,3.0,2.0,1.5], drills:{5.0:{s:47.1,c:46.6}, 4.0:{s:48.1,c:47.7}, 3.0:{s:49.1,c:48.8}, 2.0:{s:50.1,c:49.9}, 1.5:{s:50.6,c:50.4}}, rods:{5.0:{min:51.42,max:51.8}} },
+  55:  { coarse:5.5,  pitches:[5.5,4.0,3.0,2.0,1.5], drills:{5.5:{s:49.7,c:49.1}, 4.0:{s:51.1,c:50.7}, 3.0:{s:52.1,c:51.8}, 2.0:{s:53.1,c:52.9}, 1.5:{s:53.6,c:53.4}}, rods:{5.5:{min:54.38,max:54.8}} },
+  56:  { coarse:5.5,  pitches:[5.5,4.0,3.0,2.0,1.5], drills:{5.5:{s:50.7,c:50.1}, 4.0:{s:52.1,c:51.7}, 3.0:{s:53.1,c:52.8}, 2.0:{s:54.1,c:53.9}, 1.5:{s:54.6,c:54.4}}, rods:{5.5:{min:55.38,max:55.8}} },
+  58:  { coarse:null, pitches:[4.0,3.0,2.0,1.5], drills:{4.0:{s:54.1,c:53.7}, 3.0:{s:55.1,c:54.8}, 2.0:{s:56.1,c:55.9}, 1.5:{s:56.6,c:56.4}}, rods:{} },
+  60:  { coarse:5.5,  pitches:[5.5,4.0,3.0,2.0,1.5], drills:{5.5:{s:54.7,c:54.1}, 4.0:{s:56.1,c:55.7}, 3.0:{s:57.1,c:56.8}, 2.0:{s:58.1,c:57.9}, 1.5:{s:58.6,c:58.4}}, rods:{5.5:{min:59.38,max:59.8}} },
+  62:  { coarse:null, pitches:[4.0,3.0,2.0,1.5], drills:{4.0:{s:58.1,c:57.7}, 3.0:{s:59.1,c:58.8}, 2.0:{s:60.1,c:59.9}, 1.5:{s:60.6,c:60.4}}, rods:{} },
+  64:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0,1.5], drills:{6.0:{s:58.1,c:57.4}, 4.0:{s:60.1,c:59.7}, 3.0:{s:61.1,c:60.8}, 2.0:{s:62.1,c:61.9}, 1.5:{s:62.6,c:62.4}}, rods:{6.0:{min:63.32,max:63.8}} },
+  65:  { coarse:null, pitches:[4.0,3.0,2.0,1.5], drills:{4.0:{s:61.1,c:60.7}, 3.0:{s:62.1,c:61.8}, 2.0:{s:63.1,c:62.9}, 1.5:{s:63.6,c:63.4}}, rods:{} },
+  68:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0,1.5], drills:{6.0:{s:62.1,c:61.4}, 4.0:{s:64.1,c:63.7}, 3.0:{s:65.1,c:64.8}, 2.0:{s:66.1,c:65.9}, 1.5:{s:66.6,c:66.4}}, rods:{6.0:{min:67.32,max:67.8}} },
+  70:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0,1.5], drills:{6.0:{s:64.1,c:63.4}, 4.0:{s:66.1,c:65.7}, 3.0:{s:67.1,c:66.8}, 2.0:{s:68.1,c:67.9}, 1.5:{s:68.6,c:68.4}}, rods:{6.0:{min:69.32,max:69.8}} },
+  72:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0,1.5], drills:{6.0:{s:66.1,c:65.4}, 4.0:{s:68.1,c:67.7}, 3.0:{s:69.1,c:68.8}, 2.0:{s:70.1,c:69.9}, 1.5:{s:70.6,c:70.4}}, rods:{6.0:{min:71.32,max:71.8}} },
+  75:  { coarse:null, pitches:[4.0,3.0,2.0,1.5], drills:{4.0:{s:71.1,c:70.7}, 3.0:{s:72.1,c:71.8}, 2.0:{s:73.1,c:72.9}, 1.5:{s:73.6,c:73.4}}, rods:{} },
+  76:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0,1.5], drills:{6.0:{s:70.1,c:69.4}, 4.0:{s:72.1,c:71.7}, 3.0:{s:73.1,c:72.8}, 2.0:{s:74.1,c:73.9}, 1.5:{s:74.6,c:74.4}}, rods:{6.0:{min:75.32,max:75.8}} },
+  78:  { coarse:null, pitches:[4.0,3.0,2.0], drills:{4.0:{s:74.1,c:73.7}, 3.0:{s:75.1,c:74.8}, 2.0:{s:76.1,c:75.9}}, rods:{} },
+  80:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0,1.5], drills:{6.0:{s:74.1,c:73.4}, 4.0:{s:76.1,c:75.7}, 3.0:{s:77.1,c:76.8}, 2.0:{s:78.1,c:77.9}, 1.5:{s:78.6,c:78.4}}, rods:{6.0:{min:79.32,max:79.8}} },
+  82:  { coarse:null, pitches:[4.0,3.0,2.0], drills:{4.0:{s:78.1,c:77.7}, 3.0:{s:79.1,c:78.8}, 2.0:{s:80.1,c:79.9}}, rods:{} },
+  85:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0], drills:{6.0:{s:79.1,c:78.4}, 4.0:{s:81.1,c:80.7}, 3.0:{s:82.1,c:81.8}, 2.0:{s:83.1,c:82.9}}, rods:{6.0:{min:84.32,max:84.8}} },
+  90:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0], drills:{6.0:{s:84.1,c:83.4}, 4.0:{s:86.1,c:85.7}, 3.0:{s:87.1,c:86.8}, 2.0:{s:88.1,c:87.9}}, rods:{6.0:{min:89.32,max:89.8}} },
+  95:  { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0], drills:{6.0:{s:89.1,c:88.4}, 4.0:{s:91.1,c:90.7}, 3.0:{s:92.1,c:91.8}, 2.0:{s:93.1,c:92.9}}, rods:{6.0:{min:94.32,max:94.8}} },
+  100: { coarse:6.0,  pitches:[6.0,4.0,3.0,2.0], drills:{6.0:{s:94.1,c:93.4}, 4.0:{s:96.1,c:95.7}, 3.0:{s:97.1,c:96.8}, 2.0:{s:98.1,c:97.9}}, rods:{6.0:{min:99.32,max:99.8}} },
+};
+
+// Дюймовые резьбы
+const INCH_DATA = {
+  'Nr1-64':  {series:'UNC', d:1.854,  d1:1.582, drill:1.55, tpi:64,  p:0.397},
+  'Nr2-56':  {series:'UNC', d:2.184,  d1:1.872, drill:1.85, tpi:56,  p:0.454},
+  'Nr3-48':  {series:'UNC', d:2.515,  d1:2.146, drill:2.1,  tpi:48,  p:0.529},
+  'Nr4-40':  {series:'UNC', d:2.845,  d1:2.385, drill:2.35, tpi:40,  p:0.635},
+  'Nr5-40':  {series:'UNC', d:3.175,  d1:2.697, drill:2.65, tpi:40,  p:0.635},
+  'Nr6-32':  {series:'UNC', d:3.505,  d1:2.896, drill:2.85, tpi:32,  p:0.794},
+  'Nr8-32':  {series:'UNC', d:4.166,  d1:3.531, drill:3.5,  tpi:32,  p:0.794},
+  'Nr10-24': {series:'UNC', d:4.826,  d1:3.962, drill:3.9,  tpi:24,  p:1.058},
+  'Nr12-24': {series:'UNC', d:5.486,  d1:4.597, drill:4.5,  tpi:24,  p:1.058},
+  '1/4-20':  {series:'UNC', d:6.350,  d1:5.258, drill:5.1,  tpi:20,  p:1.270},
+  '5/16-18': {series:'UNC', d:7.938,  d1:6.731, drill:6.6,  tpi:18,  p:1.411},
+  '3/8-16':  {series:'UNC', d:9.525,  d1:8.153, drill:8.0,  tpi:16,  p:1.588},
+  '7/16-14': {series:'UNC', d:11.112, d1:9.550, drill:9.4,  tpi:14,  p:1.814},
+  '1/2-13':  {series:'UNC', d:12.700, d1:11.024,drill:10.8, tpi:13,  p:1.954},
+  '9/16-12': {series:'UNC', d:14.288, d1:12.446,drill:12.2, tpi:12,  p:2.117},
+  '5/8-11':  {series:'UNC', d:15.875, d1:13.868,drill:13.5, tpi:11,  p:2.309},
+  '3/4-10':  {series:'UNC', d:19.050, d1:16.840,drill:16.5, tpi:10,  p:2.540},
+  '7/8-9':   {series:'UNC', d:22.225, d1:19.761,drill:19.5, tpi:9,   p:2.822},
+  '1-8':     {series:'UNC', d:25.400, d1:22.606,drill:22.25,tpi:8,   p:3.175},
+  'Nr0-80':  {series:'UNF', d:1.524,  d1:1.306, drill:1.25, tpi:80,  p:0.318},
+  'Nr1-72':  {series:'UNF', d:1.854,  d1:1.613, drill:1.55, tpi:72,  p:0.353},
+  'Nr2-64':  {series:'UNF', d:2.184,  d1:1.913, drill:1.9,  tpi:64,  p:0.397},
+  'Nr3-56':  {series:'UNF', d:2.515,  d1:2.197, drill:2.15, tpi:56,  p:0.454},
+  'Nr4-48':  {series:'UNF', d:2.845,  d1:2.459, drill:2.4,  tpi:48,  p:0.529},
+  'Nr5-44':  {series:'UNF', d:3.175,  d1:2.741, drill:2.7,  tpi:44,  p:0.577},
+  'Nr6-40':  {series:'UNF', d:3.505,  d1:3.023, drill:2.95, tpi:40,  p:0.635},
+  'Nr8-36':  {series:'UNF', d:4.166,  d1:3.607, drill:3.5,  tpi:36,  p:0.706},
+  'Nr10-32': {series:'UNF', d:4.826,  d1:4.168, drill:4.1,  tpi:32,  p:0.794},
+  'Nr12-28': {series:'UNF', d:5.486,  d1:4.724, drill:4.7,  tpi:28,  p:0.907},
+  '1/4-28':  {series:'UNF', d:6.350,  d1:5.588, drill:5.5,  tpi:28,  p:0.907},
+  '5/16-24': {series:'UNF', d:7.938,  d1:7.036, drill:6.9,  tpi:24,  p:1.058},
+  '3/8-24':  {series:'UNF', d:9.525,  d1:8.636, drill:8.5,  tpi:24,  p:1.058},
+  '7/16-20': {series:'UNF', d:11.112, d1:10.033,drill:9.9,  tpi:20,  p:1.270},
+  '1/2-20':  {series:'UNF', d:12.700, d1:11.608,drill:11.5, tpi:20,  p:1.270},
+  '9/16-18': {series:'UNF', d:14.288, d1:13.081,drill:12.9, tpi:18,  p:1.411},
+  '5/8-18':  {series:'UNF', d:15.875, d1:14.681,drill:14.5, tpi:18,  p:1.411},
+  '3/4-16':  {series:'UNF', d:19.050, d1:17.678,drill:17.5, tpi:16,  p:1.588},
+};
+
+// Трубная резьба G
+const PIPE_DATA = {
+  'G1/8':   {d:9.728,  p:0.907, tpi:28},
+  'G1/4':   {d:13.157, p:1.337, tpi:19},
+  'G3/8':   {d:16.662, p:1.337, tpi:19},
+  'G1/2':   {d:20.955, p:1.814, tpi:14},
+  'G5/8':   {d:22.911, p:1.814, tpi:14},
+  'G3/4':   {d:26.441, p:1.814, tpi:14},
+  'G7/8':   {d:30.201, p:1.814, tpi:14},
+  'G1':     {d:33.249, p:2.309, tpi:11},
+  'G1_1/4': {d:41.910, p:2.309, tpi:11},
+  'G1_1/2': {d:47.803, p:2.309, tpi:11},
+  'G2':     {d:59.614, p:2.309, tpi:11},
+  'G2_1/2': {d:75.184, p:2.309, tpi:11},
+  'G3':     {d:87.884, p:2.309, tpi:11},
+  'G4':     {d:113.03, p:2.309, tpi:11},
+};
+
+// Трапецеидальные резьбы ГОСТ 9484
+const TRAP_DATA = {
+  10:  { pitches:[2,1.5] },
+  12:  { pitches:[3,2] },
+  14:  { pitches:[3,2] },
+  16:  { pitches:[4,2] },
+  18:  { pitches:[4,2] },
+  20:  { pitches:[4,2] },
+  22:  { pitches:[5,3,2] },
+  24:  { pitches:[5,3,2] },
+  26:  { pitches:[5,3,2] },
+  28:  { pitches:[5,3,2] },
+  30:  { pitches:[6,3,2] },
+  32:  { pitches:[6,3,2] },
+  36:  { pitches:[6,3] },
+  40:  { pitches:[7,3] },
+  44:  { pitches:[7,3] },
+  48:  { pitches:[8,3] },
+  52:  { pitches:[8,3] },
+  55:  { pitches:[9,3] },
+  60:  { pitches:[9,3] },
+  65:  { pitches:[10,4] },
+  70:  { pitches:[10,4] },
+  75:  { pitches:[10,4] },
+  80:  { pitches:[10,4] },
+  90:  { pitches:[12,4] },
+  100: { pitches:[12,4] },
+};
+
+// Конические резьбы
+const CONICAL_DATA = {
+  K_metric: {
+    label:'МК — метрическая коническая (ГОСТ 25229)',
+    taper:'1:16 (1°47\'24")',
+    std:'ГОСТ 25229-82',
+    sizes: {
+      'МК6':  {d:6,   p:1.0,  d2:5.350, d1:4.917, len:8},
+      'МК8':  {d:8,   p:1.0,  d2:7.350, d1:6.917, len:8},
+      'МК10': {d:10,  p:1.0,  d2:9.350, d1:8.917, len:8},
+      'МК12': {d:12,  p:1.5,  d2:11.026,d1:10.376,len:11},
+      'МК14': {d:14,  p:1.5,  d2:13.026,d1:12.376,len:11},
+      'МК16': {d:16,  p:1.5,  d2:15.026,d1:14.376,len:11},
+      'МК20': {d:20,  p:1.5,  d2:19.026,d1:18.376,len:11},
+      'МК24': {d:24,  p:1.5,  d2:23.026,d1:22.376,len:16}
+    }
+  },
+  NPT: {
+    label:'NPT — американская коническая трубная',
+    taper:'1:16 (1°47\'24")',
+    std:'ANSI/ASME B1.20.1',
+    sizes: {
+      'NPT1/8':  {d:10.287, p:0.9407, d2:9.489,  d1:8.736,  len:10.2, tpi:27},
+      'NPT1/4':  {d:13.716, p:1.4111, d2:12.487, d1:11.358, len:13.6, tpi:18},
+      'NPT3/8':  {d:17.145, p:1.4111, d2:15.926, d1:14.797, len:17.1, tpi:18},
+      'NPT1/2':  {d:21.336, p:1.8143, d2:19.772, d1:18.321, len:21.4, tpi:14},
+      'NPT3/4':  {d:26.670, p:1.8143, d2:25.117, d1:23.666, len:26.7, tpi:14},
+      'NPT1':    {d:33.401, p:2.2087, d2:31.461, d1:29.694, len:33.9, tpi:11.5},
+      'NPT1-1/4':{d:42.164, p:2.2087, d2:40.218, d1:38.451, len:42.5, tpi:11.5},
+      'NPT1-1/2':{d:48.260, p:2.2087, d2:46.288, d1:44.521, len:47.8, tpi:11.5},
+      'NPT2':    {d:60.325, p:2.2087, d2:58.325, d1:56.558, len:60.1, tpi:11.5}
+    }
+  },
+  BSPT: {
+    label:'BSPT/Rc — британская коническая трубная',
+    taper:'1:16 (1°47\'24")',
+    std:'ISO 7-1 / ГОСТ 6111',
+    sizes: {
+      'Rc1/8':  {d:9.728,  p:0.907, d2:9.147,  d1:8.566,  len:9.7,  tpi:28},
+      'Rc1/4':  {d:13.157, p:1.337, d2:12.301, d1:11.445, len:13.2, tpi:19},
+      'Rc3/8':  {d:16.662, p:1.337, d2:15.806, d1:14.950, len:16.7, tpi:19},
+      'Rc1/2':  {d:20.955, p:1.814, d2:19.793, d1:18.631, len:21.0, tpi:14},
+      'Rc3/4':  {d:26.441, p:1.814, d2:25.279, d1:24.117, len:26.5, tpi:14},
+      'Rc1':    {d:33.249, p:2.309, d2:31.770, d1:30.291, len:33.3, tpi:11},
+      'Rc1-1/4':{d:41.910, p:2.309, d2:40.431, d1:38.952, len:41.9, tpi:11},
+      'Rc1-1/2':{d:47.803, p:2.309, d2:46.324, d1:44.845, len:47.8, tpi:11},
+      'Rc2':    {d:59.614, p:2.309, d2:58.135, d1:56.656, len:59.6, tpi:11},
+    }
+  },
+  R_GOST: {
+    label:'R — коническая трубная (ГОСТ 6111-52)',
+    taper:'1:16',
+    std:'ГОСТ 6111-52',
+    sizes: {
+      'R1/8':  {d:9.728,  p:0.907, d2:9.147,  d1:8.566,  len:9.7},
+      'R1/4':  {d:13.157, p:1.337, d2:12.301, d1:11.445, len:13.2},
+      'R3/8':  {d:16.662, p:1.337, d2:15.806, d1:14.950, len:16.7},
+      'R1/2':  {d:20.955, p:1.814, d2:19.793, d1:18.631, len:21.0},
+      'R3/4':  {d:26.441, p:1.814, d2:25.279, d1:24.117, len:26.5},
+      'R1':    {d:33.249, p:2.309, d2:31.770, d1:30.291, len:33.3},
+    }
+  }
+};
+
+// Буровые резьбы
+const DRILL_THREAD_DATA = {
+  NC: {
+    label:'NC — Numbered Connection (API Spec 7)',
+    std:'API Spec 7-2',
+    taper:'1:6',
+    sizes: {
+      'NC26': {d:33.34, p:3.175, d2:30.16, d1:27.00, len:76.2,  label:'NC26'},
+      'NC31': {d:39.69, p:3.175, d2:36.51, d1:33.34, len:82.6,  label:'NC31'},
+      'NC38': {d:48.26, p:3.175, d2:45.08, d1:41.91, len:95.25, label:'NC38'},
+      'NC44': {d:55.56, p:3.175, d2:52.39, d1:49.21, len:101.6, label:'NC44'},
+      'NC46': {d:58.74, p:3.175, d2:55.56, d1:52.39, len:107.95,label:'NC46'},
+      'NC50': {d:63.50, p:3.175, d2:60.33, d1:57.15, len:114.3, label:'NC50'},
+      'NC56': {d:71.44, p:3.175, d2:68.26, d1:65.09, len:120.65,label:'NC56'},
+      'NC61': {d:77.79, p:3.175, d2:74.61, d1:71.44, len:127.0, label:'NC61'},
+      'NC70': {d:88.90, p:3.175, d2:85.73, d1:82.55, len:133.35,label:'NC70'},
+      'NC77': {d:98.43, p:3.175, d2:95.25, d1:92.08, len:139.7, label:'NC77'},
+    }
+  },
+  ZN: {
+    label:'ЗН — Замок нормальный (ГОСТ 27834)',
+    std:'ГОСТ 27834-95',
+    taper:'1:6',
+    sizes: {
+      'З-88':   {d:88.9,  p:5.08, d2:84.16, d1:79.42, len:101.6, label:'З-88'},
+      'З-102':  {d:101.6, p:5.08, d2:96.86, d1:92.12, len:114.3, label:'З-102'},
+      'З-108':  {d:107.95,p:5.08, d2:103.21,d1:98.47, len:120.65,label:'З-108'},
+      'З-121':  {d:120.65,p:5.08, d2:115.91,d1:111.17,len:127.0, label:'З-121'},
+      'З-133':  {d:133.35,p:5.08, d2:128.61,d1:123.87,len:133.35,label:'З-133'},
+      'З-147':  {d:147.63,p:5.08, d2:142.89,d1:138.15,len:139.7, label:'З-147'},
+    }
+  },
+  ZS: {
+    label:'ЗС — Замок суженный (ГОСТ 27834)',
+    std:'ГОСТ 27834-95',
+    taper:'1:6',
+    sizes: {
+      'ЗС-73':  {d:73.03, p:5.08, d2:68.29, d1:63.55, len:88.9,  label:'ЗС-73'},
+      'ЗС-88':  {d:88.9,  p:5.08, d2:84.16, d1:79.42, len:101.6, label:'ЗС-88'},
+      'ЗС-102': {d:101.6, p:5.08, d2:96.86, d1:92.12, len:114.3, label:'ЗС-102'},
+    }
+  },
+  ZSH: {
+    label:'ЗШ — Замок широкий (ГОСТ 27834)',
+    std:'ГОСТ 27834-95',
+    taper:'1:6',
+    sizes: {
+      'ЗШ-146': {d:146.05,p:5.08, d2:141.31,d1:136.57,len:139.7, label:'ЗШ-146'},
+      'ЗШ-172': {d:171.45,p:5.08, d2:166.71,d1:161.97,len:152.4, label:'ЗШ-172'},
+    }
+  },
+  REG: {
+    label:'REG — Regular API (API Spec 7)',
+    std:'API Spec 7-2',
+    taper:'1:6',
+    sizes: {
+      '2-3/8 REG': {d:60.32, p:3.175, d2:57.15, d1:53.97, len:101.6, label:'2-3/8 REG'},
+      '2-7/8 REG': {d:73.03, p:3.175, d2:69.85, d1:66.68, len:107.95,label:'2-7/8 REG'},
+      '3-1/2 REG': {d:88.90, p:3.175, d2:85.73, d1:82.55, len:114.3, label:'3-1/2 REG'},
+      '4-1/2 REG': {d:114.3, p:4.233, d2:110.49,d1:106.68,len:127.0, label:'4-1/2 REG'},
+      '5-1/2 REG': {d:139.7, p:4.233, d2:135.89,d1:132.08,len:139.7, label:'5-1/2 REG'},
+      '6-5/8 REG': {d:168.28,p:4.233, d2:164.47,d1:160.66,len:152.4, label:'6-5/8 REG'},
+    }
+  },
+  FH: {
+    label:'FH — Full Hole API (API Spec 7)',
+    std:'API Spec 7-2',
+    taper:'1:6',
+    sizes: {
+      '2-7/8 FH':  {d:73.03, p:3.175, d2:69.85, d1:66.68, len:107.95, label:'2-7/8 FH'},
+      '3-1/2 FH':  {d:88.90, p:3.175, d2:85.73, d1:82.55, len:114.3,  label:'3-1/2 FH'},
+      '4 FH':      {d:101.6, p:3.175, d2:98.43, d1:95.25, len:120.65, label:'4 FH'},
+      '4-1/2 FH':  {d:114.3, p:4.233, d2:110.49,d1:106.68,len:127.0,  label:'4-1/2 FH'},
+      '5-1/2 FH':  {d:139.7, p:4.233, d2:135.89,d1:132.08,len:139.7,  label:'5-1/2 FH'},
+    }
+  },
+  PAC: {
+    label:'PAC — Proprietary API (API Spec 7)',
+    std:'API Spec 7-2',
+    taper:'1:6',
+    sizes: {
+      '2-3/8 PAC': {d:60.32, p:3.175, d2:57.15, d1:53.97, len:95.25, label:'2-3/8 PAC'},
+      '2-7/8 PAC': {d:73.03, p:3.175, d2:69.85, d1:66.68, len:101.6, label:'2-7/8 PAC'},
+      '3-1/2 PAC': {d:88.90, p:3.175, d2:85.73, d1:82.55, len:107.95,label:'3-1/2 PAC'},
+      '4 PAC':     {d:101.6, p:3.175, d2:98.43, d1:95.25, len:114.3, label:'4 PAC'},
+    }
+  },
+};
+
+// ══════════════════════════════════════════════════════
+// СПРАВОЧНЫЕ ФУНКЦИИ ГОСТ / ISO
+// ══════════════════════════════════════════════════════
+
+// Ряд R40 (ISO 3) — округление допусков по ISO 965-1
+const R40_BASE = [1.00,1.06,1.12,1.18,1.25,1.32,1.40,1.50,1.60,1.70,1.80,1.90,2.00,2.12,2.24,2.36,2.50,2.65,2.80,3.00,3.15,3.35,3.55,3.75,4.00,4.25,4.50,4.75,5.00,5.30,5.60,6.00,6.30,6.70,7.10,7.50,8.00,8.50,9.00,9.50];
+function roundR40(v){
+  if(!(v>0)) return 0;
+  let best=0,bestDiff=Infinity,dec=1;
+  for(let k=0;k<4;k++){
+    for(const b of R40_BASE){ const c=b*dec,d=Math.abs(c-v); if(d<bestDiff){bestDiff=d;best=c;} }
+    dec*=10;
+  }
+  return best;
+}
+// Средний геометрический диаметр ступени по ГОСТ 16093 / ISO 965-1
+function diameterStepMean(d){
+  if(d<=3) return Math.sqrt(1*3);
+  if(d<=6) return Math.sqrt(3*6);
+  if(d<=10) return Math.sqrt(6*10);
+  if(d<=18) return Math.sqrt(10*18);
+  if(d<=30) return Math.sqrt(18*30);
+  if(d<=50) return Math.sqrt(30*50);
+  if(d<=80) return Math.sqrt(50*80);
+  if(d<=120) return Math.sqrt(80*120);
+  if(d<=180) return Math.sqrt(120*180);
+  return Math.sqrt(180*355);
+}
+function toleranceGrade(field){ const g=parseInt(field,10); return isNaN(g)?6:g; }
+// Фундаментальные отклонения, мкм (ISO 965-1, табл. 1)
+function fundamentalEsUm(field,P){
+  if(field.endsWith('g')) return -(15+11*P);
+  if(field.endsWith('f')) return -(30+11*P);
+  if(field.endsWith('e')) return -(50+11*P);
+  if(field.endsWith('d')) return -(80+11*P);
+  if(field.endsWith('h')) return 0;
+  return 0;
+}
+function fundamentalEiUm(field,P){
+  if(field.endsWith('G')) return +(15+11*P);
+  return 0;
+}
+// Допуски метрической резьбы ГОСТ 16093-2004 / ISO 965-1
+function metricTolerance(d,P,tolB,tolN){
+  const dm=diameterStepMean(d);
+  const td2Base=90*Math.pow(P,0.4)*Math.pow(dm,0.1);
+  const td2Factor={3:0.5,4:0.63,5:0.8,6:1,7:1.25,8:1.6,9:2,10:2.5}[toleranceGrade(tolB)]||1;
+  const tdFactor={4:0.63,6:1,8:1.6}[toleranceGrade(tolB)]||1;
+  const td2NutFactor={4:0.85,5:1.06,6:1.32,7:1.70,8:2.12,9:2.65}[toleranceGrade(tolN)]||1.32;
+  const td1Factor={4:0.63,5:0.8,6:1,7:1.25,8:1.6}[toleranceGrade(tolN)]||1;
+  const td1Base=P<=0.8 ? (433*P-190*Math.pow(P,1.22)) : (230*Math.pow(P,0.7));
+  const rawEs=fundamentalEsUm(tolB,P);
+  const rawEi=fundamentalEiUm(tolN,P);
+  const es=(rawEs<0?-1:1)*Math.round(Math.abs(rawEs))/1000;
+  const ei=(rawEi<0?-1:1)*Math.round(Math.abs(rawEi))/1000;
+  return {
+    es, ei,
+    Td: roundR40((180*Math.pow(P,2/3)-3.15/Math.sqrt(P))*tdFactor)/1000,
+    Td2: roundR40(td2Base*td2Factor)/1000,
+    TD2: roundR40(td2Base*td2NutFactor)/1000,
+    TD1: roundR40(td1Base*td1Factor)/1000
+  };
+}
+
+// ГОСТ 19257-73: отверстие под метрическую резьбу (поле 6H)
+const HOLE_6H_COARSE={1:0.75,1.1:0.85,1.2:0.95,1.4:1.10,1.6:1.25,1.8:1.45,2:1.60,2.2:1.75,2.5:2.05,3:2.50,3.5:2.90,4:3.30,4.5:3.70,5:4.20,6:4.95,7:5.95,8:6.70,9:7.70,10:8.43,11:9.43,12:10.20,14:11.90,16:13.90,18:15.35,20:17.35,22:19.35,24:20.85,27:23.85,30:26.30,33:29.30,36:31.80,39:34.80,42:37.25,45:40.25,48:42.70,52:46.70,56:50.20,60:54.20,64:57.70,68:61.70,72:65.70,76:69.70,80:73.70,85:78.70,90:83.70,95:88.70,100:93.70};
+const HOLE_6H_FINE={'6×0.75':5.20,'8×1':6.95,'10×1.25':8.70,'10×1':8.95,'12×1.5':10.43,'14×1.5':12.43,'16×1.5':14.43,'18×2':15.90,'20×2':17.90,'24×2':21.90,'30×3':26.85,'30×2':27.90,'42×4':37.80,'48×4':43.80,'60×4':55.80,'70×6':63.70,'100×6':93.70};
+function hole6H(d,P){
+  const data=METRIC_DATA[d];
+  if(data && data.coarse===P && HOLE_6H_COARSE[d]!==undefined) return HOLE_6H_COARSE[d];
+  const fk=d+'×'+P;
+  if(HOLE_6H_FINE[fk]!==undefined) return HOLE_6H_FINE[fk];
+  const d1=d-1.0825317547*P;
+  return Math.round((d1+0.0325*P)/0.05)*0.05;
+}
+// ГОСТ 19257-73, Прил. 2: подъём витка A = C·P
+const VISC_GROUPS=[
+  {key:'stainless',label:'Нерж. и жаропрочная', examples:'08Х18Н10, 12Х18Н10Т', C:0.170, warn:true},
+  {key:'ti',       label:'Титановые сплавы',     examples:'ВТ1-0, ВТ6, ОТ4',     C:0.130, warn:true},
+  {key:'al',       label:'Алюминиевые сплавы',   examples:'Д16, АК6, АМг6',       C:0.080, warn:false},
+  {key:'mg',       label:'Сплавы магния',        examples:'МЛ5, МА2',             C:0.115, warn:false},
+  {key:'br',       label:'Латунь',               examples:'Л63, ЛС59-1',          C:0.073, warn:false}
+];
+function getViscLift(P){ return {ni:0.170*P, ti:0.130*P, al:0.080*P, mg:0.115*P, br:0.073*P}; }
+function holeViscous(d,P,C){ return Math.round((d-1.0825317547*P + C*P)*100)/100; }
+function buildViscTable(d, P, drillSteel){
+  let rows = `<tr><th>Материал</th><th>Примеры марок</th><th>Подъём A</th><th>∅ отверстия</th><th>Δ</th></tr>`;
+  rows += `<tr><td>Сталь / чугун (6H)</td><td style="color:var(--muted);font-size:.78rem">Ст3, 45, СЧ20</td><td class="n">0.00</td><td class="ok">${fmt(drillSteel)}</td><td style="color:var(--muted)">—</td></tr>`;
+  for(const g of VISC_GROUPS){
+    const A=Math.round(g.C*P*1000)/1000;
+    const dV=Math.round(holeViscous(d,P,g.C)*100)/100;
+    rows+=`<tr><td style="font-weight:700;color:${g.warn?'var(--warn)':'var(--text)'}">${g.label}</td><td style="color:var(--muted);font-size:.78rem">${g.examples}</td><td class="w">${fmt(A)}</td><td class="ok" style="font-weight:800">${fmt(dV)}</td><td style="color:var(--warn);font-weight:700">+${fmt(A)}</td></tr>`;
+  }
+  return rows;
+}
+// Прутки под нарезание метрической резьбы (ГОСТ 19258-73, справочно)
+const ROD_BY_D={1:{min:0.940,max:0.970},1.2:{min:1.140,max:1.170},1.4:{min:1.330,max:1.360},1.6:{min:1.530,max:1.560},1.8:{min:1.730,max:1.760},2:{min:1.920,max:1.960},2.2:{min:2.120,max:2.160},2.5:{min:2.420,max:2.460},3:{min:2.910,max:2.955},3.5:{min:3.400,max:3.450},4:{min:3.880,max:3.940},4.5:{min:4.380,max:4.440},5:{min:4.880,max:4.940},6:{min:5.820,max:5.900},7:{min:6.820,max:6.900},8:{min:7.760,max:7.870},9:{min:8.760,max:8.870},10:{min:9.732,max:9.862},11:{min:10.732,max:10.862},12:{min:11.701,max:11.843},14:{min:13.682,max:13.840},16:{min:15.682,max:15.840},18:{min:17.623,max:17.799},20:{min:19.623,max:19.799},22:{min:21.623,max:21.799},24:{min:23.577,max:23.771},27:{min:26.577,max:26.771},30:{min:29.522,max:29.738},33:{min:32.522,max:32.738},36:{min:35.459,max:35.690},39:{min:38.459,max:38.690},42:{min:41.410,max:41.655},45:{min:44.410,max:44.655},48:{min:47.355,max:47.615},52:{min:51.355,max:51.615},56:{min:55.290,max:55.565},60:{min:59.290,max:59.565},64:{min:63.230,max:63.520},68:{min:67.230,max:67.520},72:{min:71.230,max:71.520},76:{min:75.230,max:75.520},80:{min:79.230,max:79.520}};
+
+// ── NAVIGATION ──
+let currentMainTab = 'metric';
+function showMainTab(name) {
+  currentMainTab = name;
+  document.querySelectorAll('.main-tab').forEach((t,i)=>{
+    const names=['metric','inch','pipe','trap','conical','drilling','unicalc','udg','ref'];
+    const isActive = names[i]===name;
+    t.classList.toggle('active',isActive);
+    t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+  document.querySelectorAll('.main-section').forEach(s=>s.classList.remove('active'));
+  const idMap={metric:'sec-metric',inch:'sec-inch',pipe:'sec-pipe',trap:'sec-trap',conical:'sec-conical',drilling:'sec-drilling',unicalc:'sec-unicalc',udg:'sec-udg',ref:'sec-ref'};
+  document.getElementById(idMap[name]).classList.add('active');
+  // hide/show mob btn
+  document.getElementById('mobBtnArea').style.display = (name==='ref') ? 'none' : '';
+  // init selects for new tabs
+  if(name==='metric' && !document.getElementById('mPitch').options.length) onMetricDiamChange();
+  if(name==='conical') onConTypeChange();
+  if(name==='drilling') onDrillTypeChange();
+  if(name==='ref') buildRefGrid();
+}
+
+function mobileCalc() {
+  // Dispatches to the correct calc function based on active tab
+  const fns = {
+    metric:   calcMetric,
+    inch:     calcInch,
+    pipe:     calcPipe,
+    trap:     calcTrap,
+    conical:  calcConical,
+    drilling: calcDrillThread,
+    unicalc:  calcUniversal,
+    udg:      calcUdg
+  };
+  const fn = fns[currentMainTab];
+  if (fn) fn();
+}
+
+function showTab(section, name) {
+  const prefix = 'tab-'+section+'-';
+  const activePane = document.getElementById(prefix+name);
+  if(!activePane) return;
+  const panel = activePane.closest('.panel');
+  if(!panel) return;
+  // Deactivate all tc panes in this panel
+  panel.querySelectorAll('.tc').forEach(tc => tc.classList.remove('active'));
+  // Activate selected pane
+  activePane.classList.add('active');
+  // Sync tab buttons: main=0, tol=1, drill=2, cut=3
+  const tabOrder = ['main','tol','drill','cut'];
+  panel.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', tabOrder[i] === name);
+  });
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('thIco').textContent  = isDark ? '🌙' : '☀️';
+  document.getElementById('thLbl').textContent  = isDark ? 'ТЁМНАЯ' : 'СВЕТЛАЯ';
+}
+
+// ── FONT SWITCHER ──
+// Three presets: mono (compact technical), sans (readable modern), slab (drafting)
+const FONTS = [
+  {
+    id: 'mono',
+    label: 'Aa₁',
+    title: 'Mono — компактный',
+    font: "'Roboto Mono','Courier New',monospace",
+    base: '17px',
+    val: '1.7rem',
+    lbl: '.70rem',
+    tab: '.63rem',
+    btn: '.95rem',
+  },
+  {
+    id: 'sans',
+    label: 'Aa₂',
+    title: 'Sans — читаемый',
+    font: "'Inter','Roboto',sans-serif",
+    base: '16px',
+    val: '1.85rem',
+    lbl: '.75rem',
+    tab: '.70rem',
+    btn: '1rem',
+  },
+  {
+    id: 'slab',
+    label: 'Aa₃',
+    title: 'Slab — чертёжный',
+    font: "'Courier Prime','Courier New',monospace",
+    base: '17px',
+    val: '1.65rem',
+    lbl: '.72rem',
+    tab: '.65rem',
+    btn: '.95rem',
+  },
+  {
+    id: 'large',
+    label: 'Aa₄',
+    title: 'Крупный — для мобильных',
+    font: "'Nunito','Inter','Roboto',sans-serif",
+    base: '19px',
+    val: '1.6rem',
+    lbl: '.82rem',
+    tab: '.75rem',
+    btn: '1.05rem',
+  },
+];
+let currentFontIdx = 0;
+
+function cycleFont() {
+  currentFontIdx = (currentFontIdx + 1) % FONTS.length;
+  applyFont(currentFontIdx);
+}
+
+function applyFont(idx) {
+  const f = FONTS[idx];
+  const r = document.documentElement;
+  r.style.setProperty('--font',       f.font);
+  r.style.setProperty('--fsize-base', f.base);
+  r.style.setProperty('--fsize-val',  f.val);
+  r.style.setProperty('--fsize-lbl',  f.lbl);
+  r.style.setProperty('--fsize-tab',  f.tab);
+  r.style.setProperty('--fsize-btn',  f.btn);
+  // update all hardcoded font-family on inputs/selects/buttons
+  document.querySelectorAll('select, input, .btn, .tab, .main-tab, .theme-btn').forEach(el => {
+    el.style.fontFamily = f.font;
+  });
+  const btn = document.getElementById('fontIco');
+  if (btn) { btn.textContent = f.label; btn.title = f.title; }
+  // re-measure header height after font change
+  updateHdrHeight();
+}
+
+function toggleRef(id) {
+  const body = document.getElementById(id);
+  const btn = body ? body.previousElementSibling : null;
+  if(!body) return;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  if(btn) {
+    btn.classList.toggle('open', !isOpen);
+    const arr = btn.querySelector('.arr');
+    if(arr) arr.textContent = isOpen ? '▶' : '▼';
+  }
+}
+
+function fmt(n, dec=3) { return typeof n==='number' ? n.toFixed(dec) : '—'; }
+
+// ── METRIC ──
+function onMetricDiamChange() {
+  const d = parseFloat(document.getElementById('mDiam').value);
+  const data = METRIC_DATA[d];
+  const sel = document.getElementById('mPitch');
+  sel.innerHTML = '';
+  if(data){data.pitches.forEach((p,i)=>{
+    const opt=document.createElement('option');
+    opt.value=p; opt.textContent=p+' мм'+(p===data.coarse?' — крупный (осн.)':' — мелкий');
+    if(i===0) opt.selected=true; sel.appendChild(opt);
+  });}
+  clearMetricCalc();
+}
+function clearMetricCalc(){
+  document.getElementById('noResultMetric').style.display='';
+  document.getElementById('mainResultMetric').style.display='none';
+  document.getElementById('tolTableMetric').style.display='none';
+  document.getElementById('tolResultMetric').style.display='';
+  document.getElementById('drillTableMetric').style.display='none';
+  document.getElementById('drillResultMetric').style.display='';
+  document.getElementById('cutTableMetric').style.display='none';
+  document.getElementById('cutResultMetric').style.display='';
+  const btn=document.getElementById('mCalcBtn'); if(btn){btn.style.display='';}
+  const mb=document.getElementById('mobCalcBtn'); if(mb&&currentMainTab==='metric'){mb.style.display='';}
+}
+
+function calcMetric() {
+  const d = parseFloat(document.getElementById('mDiam').value);
+  const data = METRIC_DATA[d];
+  if(!data) return;
+  const pitchSel = document.getElementById('mPitch');
+  if (!pitchSel.options.length || !pitchSel.value) onMetricDiamChange();
+  const P = parseFloat(pitchSel.value);
+  if(!P || isNaN(P)) return;
+  const tolB = document.getElementById('mTolBolt').value;
+  const tolN = document.getElementById('mTolNut').value;
+  const mat  = document.getElementById('mMat').value;
+
+  const H  = P * Math.sqrt(3)/2;
+  const h  = 5/8 * H;
+  const d2 = d - 0.6495190528 * P;
+  const d3 = d - 1.2268693968 * P;
+  const D1 = d - 1.0825317547 * P;
+
+  const tol = metricTolerance(d, P, tolB, tolN);
+  const es = tol.es, EI = tol.ei, Td = tol.Td, td2 = tol.Td2, TD2 = tol.TD2, TD1 = tol.TD1;
+
+  const d_max  = d + es;
+  const d_min  = d + es - Td;
+  const d2_max = d2 + es;
+  const d2_min = d2 + es - td2;
+  const d3_max = d3 + es;
+  const D2_min = d2 + EI;
+  const D2_max = d2 + EI + TD2;
+  const D1_min = D1 + EI;
+  const D1_max = D1 + EI + TD1;
+
+  const hole   = hole6H(d, P);
+  const lift   = getViscLift(P);
+  const holeSS = holeViscous(d, P, 0.170);
+  const rods   = ROD_BY_D[d] || null;
+
+  document.getElementById('noResultMetric').style.display='none';
+  document.getElementById('mainResultMetric').style.display='';
+  const pLabel = P === data.coarse ? ' крупный' : ' мелкий';
+  document.getElementById('threadDes').innerHTML =
+    `<span class="badge bm">M${d} × ${P}</span> &nbsp;<span style="color:var(--muted);font-weight:600;font-size:15px">${tolB} / ${tolN} · шаг${pLabel}</span>`;
+  document.getElementById('resHeaderMetric').textContent = `📐 M${d} × ${P} · ${tolB}/${tolN}`;
+  document.getElementById('r-d').textContent      = fmt(d);
+  document.getElementById('r-d-range').textContent = `${fmt(d_min)} … ${fmt(d_max)} мм`;
+  document.getElementById('r-d2').textContent     = fmt(d2);
+  document.getElementById('r-d2-range').textContent= `${fmt(d2_min)} … ${fmt(d2_max)} мм`;
+  document.getElementById('r-d1').textContent     = fmt(d3);
+  document.getElementById('r-d1-range').textContent= `до ${fmt(d3_max)} мм (d₃)`;
+  document.getElementById('r-h').textContent      = fmt(h) + ' мм';
+
+  if(mat === 'ss'){
+    document.getElementById('mDrillLbl1').textContent = 'Отверстие: нерж. стали (D₁+A)';
+    document.getElementById('r-drill-steel').textContent = fmt(holeSS) + ' мм';
+    document.getElementById('mDrillLbl2').textContent = 'Подъём витка A = 0.170·P';
+    document.getElementById('r-drill-cast').textContent = '+' + fmt(lift.ni) + ' мм';
+  } else if(mat === 'cast'){
+    document.getElementById('mDrillLbl1').textContent = 'Отверстие: чугун / бронза (6H)';
+    document.getElementById('r-drill-steel').textContent = fmt(hole) + ' мм';
+    document.getElementById('mDrillLbl2').textContent = 'ГОСТ 19257-73, поле 6H';
+    document.getElementById('r-drill-cast').textContent = fmt(D1) + ' мм (D₁)';
+  } else {
+    document.getElementById('mDrillLbl1').textContent = 'Отверстие: сталь (6H)';
+    document.getElementById('r-drill-steel').textContent = fmt(hole) + ' мм';
+    document.getElementById('mDrillLbl2').textContent = 'ГОСТ 19257-73, поле 6H';
+    document.getElementById('r-drill-cast').textContent = fmt(hole) + ' мм';
+  }
+  document.getElementById('r-rod-min').textContent = rods ? fmt(rods.min) + ' мм' : '—';
+  document.getElementById('r-rod-max').textContent = rods ? fmt(rods.max) + ' мм' : '—';
+  drawProfileSvg('profileSvg', d, P, h, d2, d3, 60);
+
+  document.getElementById('tolResultMetric').style.display='none';
+  document.getElementById('tolTableMetric').style.display='';
+  document.getElementById('tBolt').innerHTML = `
+    <tr><th>Параметр</th><th>Мин.</th><th>Макс.</th><th>Допуск</th></tr>
+    <tr><td>Наружный d</td><td class="n">${fmt(d_min)}</td><td class="g">${fmt(d_max)}</td><td class="w">${fmt(Td*1000,0)} мкм</td></tr>
+    <tr><td>Средний d₂</td><td class="n">${fmt(d2_min)}</td><td class="g">${fmt(d2_max)}</td><td class="w">${fmt(td2*1000,0)} мкм</td></tr>
+    <tr><td>Внутренний d₃</td><td class="n">—</td><td class="g">${fmt(d3_max)}</td><td class="w">—</td></tr>
+    <tr><td>Верхнее отклонение es</td><td colspan="3" class="n">${fmt(es*1000,0)} мкм</td></tr>
+  `;
+  document.getElementById('tNut').innerHTML = `
+    <tr><th>Параметр</th><th>Мин.</th><th>Макс.</th><th>Допуск</th></tr>
+    <tr><td>Средний D₂</td><td class="n">${fmt(D2_min)}</td><td class="g">${fmt(D2_max)}</td><td class="w">${fmt(TD2*1000,0)} мкм</td></tr>
+    <tr><td>Внутренний D₁</td><td class="n">${fmt(D1_min)}</td><td class="g">${fmt(D1_max)}</td><td class="w">${fmt(TD1*1000,0)} мкм</td></tr>
+    <tr><td>Нижнее отклонение EI</td><td colspan="3" class="n">${fmt(EI*1000,0)} мкм</td></tr>
+  `;
+  document.getElementById('drillResultMetric').style.display='none';
+  document.getElementById('drillTableMetric').style.display='';
+  let drillRows=`<tr><th>Шаг</th><th>Тип</th><th>Отверстие 6H</th><th>Вязкие (D₁+A)</th><th>D₁</th><th>d−P</th></tr>`;
+  data.pitches.forEach(pp=>{
+    const isC=pp===data.coarse;
+    const h6=hole6H(d,pp);
+    const hv=holeViscous(d,pp,0.170);
+    const d1p=d-1.0825317547*pp;
+    drillRows+=`<tr><td class="g">${pp}</td><td>${isC?'<span class="badge bm">крупный</span>':'<span class="badge bi">мелкий</span>'}</td><td class="ok">${fmt(h6,2)}</td><td class="w">${fmt(hv,2)}</td><td class="n">${fmt(d1p)}</td><td class="n">${fmt(d-pp)}</td></tr>`;
+  });
+  document.getElementById('tDrill').innerHTML = drillRows;
+  document.getElementById('tDrillVisc').innerHTML = buildViscTable(d, P, hole);
+  document.getElementById('cutResultMetric').style.display='none';
+  document.getElementById('cutTableMetric').style.display='';
+  const passes = calcPasses(h);
+  document.getElementById('tCut').innerHTML = `
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Угол профиля</td><td class="g">60°</td></tr>
+    <tr><td>Высота профиля h</td><td class="n">${fmt(h)}</td></tr>
+    <tr><td>Шаг подачи</td><td class="n">${P} мм/об</td></tr>
+    <tr><td>V рез. (сталь, Р6М5)</td><td class="n">${Math.round(18/Math.sqrt(P*d*0.1))} м/мин</td></tr>
+    <tr><td>V рез. (сталь, ВК6)</td><td class="n">${Math.round(60/Math.sqrt(P*d*0.1))} м/мин</td></tr>
+    <tr><td>Число проходов</td><td class="n">${passes.length}</td></tr>
+  `;
+  let passRows=`<tr><th>#</th><th>Глубина</th><th>Нарастающая</th><th>Тип</th></tr>`;
+  let cum=0; passes.forEach((pp,i)=>{cum+=pp;
+    passRows+=`<tr><td class="g">${i+1}</td><td class="n">${fmt(pp)}</td><td class="n">${fmt(cum)}</td><td>${i<passes.length-2?'черновой':i===passes.length-2?'<span class="badge bp">чистовой</span>':'<span class="badge bm">пружинный</span>'}</td></tr>`;
+  });
+  document.getElementById('tPasses').innerHTML = passRows;
+}
+
+// v4.1: hideBtnAfterCalc removed — buttons always stay visible
+
+// ── INCH ──
+function searchInch() {
+  const dVal = parseFloat(document.getElementById('inchSearchD').value);
+  const pVal = parseFloat(document.getElementById('inchSearchP').value);
+  const res = document.getElementById('inchSearchResults');
+  const tol = 0.5; // tolerance mm
+  const ptol = 0.15;
+  let matches = [];
+  for(const [key,r] of Object.entries(INCH_DATA)){
+    const dMatch = isNaN(dVal) || Math.abs(r.d - dVal) <= tol;
+    const pMatch = isNaN(pVal) || Math.abs(r.p - pVal) <= ptol;
+    if(dMatch && pMatch) matches.push({key,r, dDiff:Math.abs(r.d-dVal), pDiff:Math.abs(r.p-pVal)});
+  }
+  matches.sort((a,b)=>(a.dDiff+a.pDiff*2)-(b.dDiff+b.pDiff*2));
+  if(!matches.length){
+    const q = `дюймовая резьба диаметр ${dVal||''} мм шаг ${pVal||''} мм`;
+    res.innerHTML = `<div class="search-no">⚠ Совпадений не найдено. <a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" style="color:var(--steel2)">🌐 Поиск в интернете</a></div>`;
+  } else {
+    res.innerHTML = matches.slice(0,6).map(({key,r})=>`
+      <div class="search-match" onclick="selectInch('${key}')">
+        <div class="sm-name">${key} ${r.series}</div>
+        <div class="sm-info">∅ ${fmt(r.d)} мм · Шаг ${fmt(r.p)} мм · ${r.tpi} TPI</div>
+        <div class="sm-delta">∅ отверстия под метчик: ${fmt(r.drill)} мм</div>
+      </div>`).join('');
+  }
+}
+function selectInch(key) {
+  document.getElementById('iSize').value = key;
+  calcInch();
+}
+
+function calcInch() {
+  const key = document.getElementById('iSize').value;
+  const r = INCH_DATA[key];
+  if(!r) return;
+  const P = 25.4 / r.tpi;
+  const H = P * Math.sqrt(3)/2;
+  const h = 5/8 * H;
+  const d2 = r.d - 0.6495190528 * P;   // ASME B1.1 basic pitch diameter
+  const d1 = r.d - 1.0825317547 * P;   // basic minor diameter
+  const d3 = r.d - 1.2268693968 * P;   // наружная резьба, впадина с закруглением
+  const dSS = Math.round((r.drill + 0.170*P)*100)/100;
+
+  document.getElementById('noResultInch').style.display='none';
+  document.getElementById('mainResultInch').style.display='';
+  document.getElementById('threadDesInch').innerHTML =
+    `<span class="badge bi">${key.replace('-',' ')} ${r.series}</span> &nbsp;<span style="color:var(--muted);font-weight:600;font-size:14px">${r.tpi} TPI · P=${fmt(P)} мм</span>`;
+  document.getElementById('resHeaderInch').textContent = `📐 ${key} ${r.series}`;
+  document.getElementById('ri-d').textContent  = fmt(r.d);
+  document.getElementById('ri-d2').textContent = fmt(d2);
+  document.getElementById('ri-d1').textContent = fmt(d1);
+  document.getElementById('ri-p').textContent  = fmt(P);
+  document.getElementById('ri-drill').textContent = fmt(r.drill) + ' мм';
+  document.getElementById('ri-tpi').textContent    = r.tpi + ' TPI';
+  drawProfileSvg('profileSvgInch', r.d, P, h, d2, d1, 60);
+
+  document.getElementById('tolResultInch').style.display='none';
+  document.getElementById('tolTableInch').style.display='';
+  document.getElementById('tBoltInch').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Наружный диаметр d</td><td class="n">${fmt(r.d)} мм</td></tr>
+    <tr><td>Средний диаметр d₂ = d − 0.64952·P</td><td class="n">${fmt(d2)} мм</td></tr>
+    <tr><td>Внутренний диаметр d₁ = d − 1.08253·P</td><td class="n">${fmt(d1)} мм</td></tr>
+    <tr><td>Внутренний d₃ = d − 1.22687·P</td><td class="n">${fmt(d3)} мм</td></tr>
+    <tr><td>Шаг P = 25.4/TPI</td><td class="g">${fmt(P)} мм</td></tr>
+    <tr><td>Ниток на дюйм (TPI)</td><td class="g">${r.tpi}</td></tr>
+    <tr><td>Высота профиля h = 5H/8</td><td class="n">${fmt(h)} мм</td></tr>
+  `;
+
+  document.getElementById('drillResultInch').style.display='none';
+  document.getElementById('drillTableInch').style.display='';
+  document.getElementById('tDrillInch').innerHTML=`
+    <tr><th>Материал</th><th>∅ сверла</th><th>Примечание</th></tr>
+    <tr><td>Сталь / чугун (6H)</td><td class="ok">${fmt(r.drill)}</td><td>по ASME B1.1</td></tr>
+    <tr><td>Нержавеющие стали</td><td class="w">${fmt(dSS)}</td><td>+A = 0.170·P = +${fmt(0.170*P)} мм</td></tr>
+    <tr><td>Расчётное d−P</td><td class="n">${fmt(r.d-P)}</td><td>справочно</td></tr>
+  `;
+
+  document.getElementById('cutResultInch').style.display='none';
+  document.getElementById('cutTableInch').style.display='';
+  document.getElementById('tCutInch').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Угол профиля</td><td class="g">60°</td></tr>
+    <tr><td>Шаг подачи</td><td class="n">${fmt(P)} мм/об</td></tr>
+    <tr><td>Высота h</td><td class="n">${fmt(h)} мм</td></tr>
+    <tr><td>Число проходов</td><td class="n">${calcPasses(h).length}</td></tr>
+  `;
+  let pr=`<tr><th>#</th><th>Глубина</th><th>Нарастающая</th><th>Тип</th></tr>`;
+  let c=0; calcPasses(h).forEach((pp,i)=>{c+=pp;
+    pr+=`<tr><td class="g">${i+1}</td><td class="n">${fmt(pp)}</td><td class="n">${fmt(c)}</td><td>${i<calcPasses(h).length-2?'черновой':i===calcPasses(h).length-2?'<span class="badge bp">чистовой</span>':'<span class="badge bm">пружинный</span>'}</td></tr>`;
+  });
+  document.getElementById('tPassesInch').innerHTML=pr;
+}
+
+// ── PIPE ──
+function pipeTol(P, d){
+  if(Math.abs(P-0.907)<0.02) return {Td:0.214,Td2A:0.107,Td2B:0.214,TD2A:0.107,TD2B:0.214,TD1:0.282};
+  if(Math.abs(P-1.337)<0.02) return {Td:0.250,Td2A:0.125,Td2B:0.250,TD2A:0.125,TD2B:0.250,TD1:0.445};
+  if(Math.abs(P-1.814)<0.02) return {Td:0.284,Td2A:0.142,Td2B:0.284,TD2A:0.142,TD2B:0.284,TD1:0.541};
+  if(d>48) return {Td:0.434,Td2A:0.217,Td2B:0.434,TD2A:0.217,TD2B:0.434,TD1:0.640};
+  return {Td:0.360,Td2A:0.180,Td2B:0.360,TD2A:0.180,TD2B:0.360,TD1:0.640};
+}
+function calcPipe() {
+  const key = document.getElementById('pSize').value;
+  const cls = document.getElementById('pClass').value;
+  const r = PIPE_DATA[key];
+  if(!r) return;
+  const P = r.p || (25.4 / r.tpi);
+  // Профиль Витворта 55°: H = 0.960491·P, h = 0.640327·P
+  const H = 0.960491 * P;
+  const h = 0.640327 * P;
+  const d2 = r.d - 0.640327 * P;
+  const d1 = r.d - 1.280654 * P;
+  const t = pipeTol(P, r.d);
+  const Td2ext = cls==='A' ? t.Td2A : t.Td2B;
+  const TD2int = cls==='A' ? t.TD2A : t.TD2B;
+  const dMinExt = r.d - t.Td, dMaxExt = r.d;
+  const d2MinExt = d2 - Td2ext, d2MaxExt = d2;
+  const D1min = d1, D1max = d1 + t.TD1;
+  const D2min = d2, D2max = d2 + TD2int;
+
+  document.getElementById('noResultPipe').style.display='none';
+  document.getElementById('mainResultPipe').style.display='';
+  document.getElementById('threadDesPipe').innerHTML =
+    `<span class="badge bp">${key.replace('_',' ')}</span> &nbsp;<span style="color:var(--muted);font-weight:600;font-size:14px">${r.tpi} TPI · P=${fmt(P)} мм · Класс ${cls}</span>`;
+  document.getElementById('resHeaderPipe').textContent = `🚿 ${key} кл.${cls}`;
+  document.getElementById('rp-d').textContent  = fmt(r.d);
+  document.getElementById('rp-d2').textContent = fmt(d2);
+  document.getElementById('rp-d1').textContent = fmt(d1);
+  document.getElementById('rp-p').textContent  = fmt(P);
+  drawProfileSvg('profileSvgPipe', r.d, P, h, d2, d1, 55);
+
+  document.getElementById('tolResultPipe').style.display='none';
+  document.getElementById('tolTablePipe').style.display='';
+  document.getElementById('tBoltPipe').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Наружный диаметр трубы d</td><td class="n">${fmt(r.d)} мм</td></tr>
+    <tr><td>Средний диаметр d₂ = d − 0.640327·P</td><td class="n">${fmt(d2)} мм</td></tr>
+    <tr><td>Внутренний диаметр d₁/D₁ = d − 1.280654·P</td><td class="n">${fmt(d1)} мм</td></tr>
+    <tr><td>Угол профиля</td><td class="g">55° (Витворт)</td></tr>
+    <tr><td>Шаг P = 25.4/TPI</td><td class="g">${fmt(P)} мм / ${r.tpi} TPI</td></tr>
+    <tr><td>H = 0.960491·P</td><td class="n">${fmt(H)} мм</td></tr>
+    <tr><td>h = 0.640327·P</td><td class="n">${fmt(h)} мм</td></tr>
+  `;
+  document.getElementById('tNutPipe').innerHTML=`
+    <tr><th>Параметр</th><th>Мин.</th><th>Макс.</th></tr>
+    <tr><td>Наружный болта d (класс ${cls})</td><td class="n">${fmt(dMinExt)}</td><td class="n">${fmt(dMaxExt)}</td></tr>
+    <tr><td>Средний болта d₂ (класс ${cls})</td><td class="n">${fmt(d2MinExt)}</td><td class="n">${fmt(d2MaxExt)}</td></tr>
+    <tr><td>Средний гайки D₂ (класс ${cls})</td><td class="ok">${fmt(D2min)}</td><td class="ok">${fmt(D2max)}</td></tr>
+    <tr><td>Внутренний гайки D₁</td><td class="ok">${fmt(D1min)}</td><td class="ok">${fmt(D1max)}</td></tr>
+  `;
+  document.getElementById('drillResultPipe').style.display='none';
+  document.getElementById('drillTablePipe').style.display='';
+  document.getElementById('tDrillPipe').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Отверстие под нарезку D₁ (ГОСТ 6357-81)</td><td class="ok">${fmt(D1min)} … ${fmt(D1max)} мм</td></tr>
+    <tr><td>Сверло ≈ D₁</td><td class="ok">${fmt(D1min)} мм</td></tr>
+    <tr><td>Расчётное d−P</td><td class="n">${fmt(r.d-P)} мм</td></tr>
+  `;
+  document.getElementById('cutResultPipe').style.display='none';
+  document.getElementById('cutTablePipe').style.display='';
+  document.getElementById('tCutPipe').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Угол профиля</td><td class="g">55° (Витворт)</td></tr>
+    <tr><td>Шаг P</td><td class="n">${fmt(P)} мм</td></tr>
+    <tr><td>Высота h</td><td class="n">${fmt(h)} мм</td></tr>
+  `;
+  const passes=calcPasses(h);
+  let pr=`<tr><th>#</th><th>Глубина</th><th>Нарастающая</th><th>Тип</th></tr>`;
+  let c=0; passes.forEach((pp,i)=>{c+=pp;
+    pr+=`<tr><td class="g">${i+1}</td><td class="n">${fmt(pp)}</td><td class="n">${fmt(c)}</td><td>${i<passes.length-2?'черновой':i===passes.length-2?'<span class="badge bp">чистовой</span>':'<span class="badge bm">пружинный</span>'}</td></tr>`;
+  });
+  document.getElementById('tPassesPipe').innerHTML=pr;
+}
+
+// ── TRAP ──
+function onTrapDiamChange() {
+  const d = parseFloat(document.getElementById('trDiam').value);
+  const data = TRAP_DATA[d];
+  const sel = document.getElementById('trPitch');
+  sel.innerHTML = '';
+  if(data){data.pitches.forEach((p,i)=>{
+    const opt=document.createElement('option'); opt.value=p; opt.textContent=p+' мм';
+    if(i===0) opt.selected=true; sel.appendChild(opt);
+  });}
+}
+function searchTrap(){
+  const dVal=parseFloat(document.getElementById('trapSearchD').value);
+  const pVal=parseFloat(document.getElementById('trapSearchP').value);
+  const res=document.getElementById('trapSearchResults');
+  let matches=[];
+  for(const [d,data] of Object.entries(TRAP_DATA)){
+    const dN=parseFloat(d);
+    for(const p of data.pitches){
+      const dM=isNaN(dVal)||Math.abs(dN-dVal)<=2;
+      const pM=isNaN(pVal)||Math.abs(p-pVal)<=1.5;
+      if(dM&&pM) matches.push({d:dN,p,dDiff:Math.abs(dN-dVal),pDiff:Math.abs(p-pVal)});
+    }
+  }
+  matches.sort((a,b)=>(a.dDiff+a.pDiff)-(b.dDiff+b.pDiff));
+  if(!matches.length){
+    const q=`трапецеидальная резьба диаметр ${dVal||''} шаг ${pVal||''}`;
+    res.innerHTML=`<div class="search-no">⚠ Совпадений не найдено. <a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" style="color:var(--steel2)">🌐 Поиск в интернете</a></div>`;
+  } else {
+    res.innerHTML=matches.slice(0,5).map(m=>`
+      <div class="search-match" onclick="selectTrap(${m.d},${m.p})">
+        <div class="sm-name">Tr ${m.d} × ${m.p}</div>
+        <div class="sm-info">∅ ${m.d} мм · Шаг ${m.p} мм</div>
+      </div>`).join('');
+  }
+}
+function selectTrap(d,p){
+  document.getElementById('trDiam').value=d; onTrapDiamChange();
+  document.getElementById('trPitch').value=p; calcTrap();
+}
+
+function trapAc(P){
+  if(P <= 1.5) return 0.15;
+  if(P <= 5) return 0.25;
+  if(P <= 12) return 0.5;
+  return 1.0;
+}
+function calcTrap() {
+  const d = parseFloat(document.getElementById('trDiam').value);
+  const P = parseFloat(document.getElementById('trPitch').value);
+  const tol = document.getElementById('trTol').value;
+  const mat = document.getElementById('trMat').value;
+  // ГОСТ 24737 / ISO 2901: угол профиля 30° (15° на сторону)
+  const ac = trapAc(P);
+  const H  = P / (2 * Math.tan(Math.PI/12)); // 1.866·P
+  const h  = 0.5 * P;                        // рабочая высота H1
+  const d2 = d - 0.5 * P;
+  const d3 = d - P - 2 * ac;                 // внутренний диаметр болта
+  const D1 = d - P;                          // внутренний диаметр гайки
+  const D4 = d + 2 * ac;                     // наружный диаметр гайки
+  let drillVal = D1;
+  if(mat==='ss') drillVal += 0.170 * P;
+  const A = 0.170 * P;
+
+  document.getElementById('noResultTrap').style.display='none';
+  document.getElementById('mainResultTrap').style.display='';
+  document.getElementById('threadDesTrap').innerHTML =
+    `<span class="badge bt">Tr ${d} × ${P}</span> &nbsp;<span style="color:var(--muted);font-weight:600;font-size:14px">Допуск ${tol} · Угол 30° (15°+15°)</span>`;
+  document.getElementById('resHeaderTrap').textContent = `📐 Tr ${d} × ${P}`;
+  document.getElementById('rt-d').textContent  = fmt(d);
+  document.getElementById('rt-d2').textContent = fmt(d2);
+  document.getElementById('rt-d1').textContent = fmt(d3);
+  document.getElementById('rt-h').textContent  = fmt(h) + ' мм';
+  document.getElementById('rt-drill').textContent = fmt(drillVal);
+  document.getElementById('rt-rod').textContent   = fmt(d - 0.1);
+  drawTrapProfileSvg(d, P, h, d2, d3);
+
+  // Допуски и основные размеры по ГОСТ 24737-81 / ISO 2901
+  document.getElementById('tolResultTrap').style.display='none';
+  document.getElementById('tolTableTrap').style.display='';
+  document.getElementById('tBoltTrap').innerHTML=`
+    <tr><th>Параметр</th><th>Номинал</th><th>Формула</th></tr>
+    <tr><td>Наружный диаметр d</td><td class="n">${fmt(d)}</td><td>номинал</td></tr>
+    <tr><td>Средний диаметр d₂</td><td class="n">${fmt(d2)}</td><td>d − 0.5·P</td></tr>
+    <tr><td>Внутренний диаметр d₃</td><td class="n">${fmt(d3)}</td><td>d − P − 2·ac</td></tr>
+    <tr><td>Зазор ac</td><td class="n">${fmt(ac)}</td><td>ГОСТ 24737 / ISO 2901</td></tr>
+  `;
+  document.getElementById('tNutTrap').innerHTML=`
+    <tr><th>Параметр</th><th>Номинал</th><th>Формула</th></tr>
+    <tr><td>Внутренний диаметр D₁</td><td class="n">${fmt(D1)}</td><td>d − P</td></tr>
+    <tr><td>Наружный диаметр D₄</td><td class="n">${fmt(D4)}</td><td>d + 2·ac</td></tr>
+    <tr><td>Средний диаметр D₂</td><td class="n">${fmt(d2)}</td><td>d − 0.5·P</td></tr>
+  `;
+  // Drills
+  document.getElementById('drillResultTrap').style.display='none';
+  document.getElementById('drillTableTrap').style.display='';
+  document.getElementById('tDrillTrap').innerHTML=`
+    <tr><th>Материал</th><th>∅ отверстия</th><th>Примечание</th></tr>
+    <tr><td>Сталь / чугун</td><td class="ok">${fmt(D1)}</td><td>D₁ = d − P</td></tr>
+    <tr><td>Нержавеющие стали</td><td class="w">${fmt(D1 + A)}</td><td>D₁ + A, A = 0.170·P</td></tr>
+  `;
+  // Cutting
+  document.getElementById('cutResultTrap').style.display='none';
+  document.getElementById('cutTableTrap').style.display='';
+  const passes=calcPasses(h);
+  document.getElementById('tCutTrap').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Угол профиля</td><td class="g">30° (15°+15°)</td></tr>
+    <tr><td>Высота профиля h</td><td class="n">${fmt(h)}</td></tr>
+    <tr><td>Шаг подачи</td><td class="n">${P} мм/об</td></tr>
+    <tr><td>Число проходов</td><td class="n">${passes.length}</td></tr>
+  `;
+  let pr=`<tr><th>#</th><th>Глубина</th><th>Нарастающая</th><th>Тип</th></tr>`;
+  let c=0; passes.forEach((pp,i)=>{c+=pp;
+    pr+=`<tr><td class="g">${i+1}</td><td class="n">${fmt(pp)}</td><td class="n">${fmt(c)}</td><td>${i<passes.length-2?'черновой':i===passes.length-2?'<span class="badge bp">чистовой</span>':'<span class="badge bm">пружинный</span>'}</td></tr>`;
+  });
+  document.getElementById('tPassesTrap').innerHTML=pr;
+}
+
+// ── CONICAL ──
+function onConTypeChange(){
+  const type=document.getElementById('conType').value;
+  const data=CONICAL_DATA[type];
+  const sel=document.getElementById('conSize');
+  sel.innerHTML='';
+  if(data){Object.keys(data.sizes).forEach(k=>{const opt=document.createElement('option');opt.value=k;opt.textContent=k;sel.appendChild(opt);});}
+}
+function calcConical(){
+  const type=document.getElementById('conType').value;
+  const key=document.getElementById('conSize').value;
+  const typeData=CONICAL_DATA[type];
+  if(!typeData) return;
+  const r=typeData.sizes[key];
+  if(!r) return;
+  document.getElementById('noResultCon').style.display='none';
+  document.getElementById('mainResultCon').style.display='';
+  document.getElementById('threadDesCon').innerHTML=`<span class="badge bc">${key}</span> &nbsp;<span style="color:var(--muted);font-weight:600;font-size:13px">${typeData.std}</span>`;
+  document.getElementById('resHeaderCon').textContent=`🔺 ${key} (${type})`;
+  document.getElementById('rc-d').textContent=fmt(r.d);
+  document.getElementById('rc-d2').textContent=fmt(r.d2);
+  document.getElementById('rc-d1').textContent=fmt(r.d1);
+  document.getElementById('rc-taper').textContent=typeData.taper;
+  document.getElementById('rc-p').textContent=fmt(r.p)+(r.tpi?' ('+r.tpi+' TPI)':'');
+  document.getElementById('rc-len').textContent=fmt(r.len,1);
+  drawConProfileSvg(r.d, r.p, r.d2, r.d1, r.len);
+
+  document.getElementById('tolResultCon').style.display='none';
+  document.getElementById('tolTableCon').style.display='';
+  document.getElementById('tBoltCon').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Нар. диаметр (осн. плоск.)</td><td class="n">${fmt(r.d)} мм</td></tr>
+    <tr><td>Средний диаметр d₂</td><td class="n">${fmt(r.d2)} мм</td></tr>
+    <tr><td>Внутренний диаметр d₁</td><td class="n">${fmt(r.d1)} мм</td></tr>
+    <tr><td>Шаг P</td><td class="g">${fmt(r.p)} мм${r.tpi?' / '+r.tpi+' TPI':''}</td></tr>
+    <tr><td>Длина нарезки</td><td class="n">${fmt(r.len,1)} мм</td></tr>
+    <tr><td>Конусность</td><td class="g">${typeData.taper}</td></tr>
+    <tr><td>Стандарт</td><td class="g">${typeData.std}</td></tr>
+  `;
+}
+
+// ── DRILL THREAD ──
+function onDrillTypeChange(){
+  const type=document.getElementById('drillThreadType').value;
+  const data=DRILL_THREAD_DATA[type];
+  const sel=document.getElementById('drillThreadSize');
+  sel.innerHTML='';
+  if(data){Object.keys(data.sizes).forEach(k=>{const opt=document.createElement('option');opt.value=k;opt.textContent=k;sel.appendChild(opt);});}
+}
+function calcDrillThread(){
+  const type=document.getElementById('drillThreadType').value;
+  const key=document.getElementById('drillThreadSize').value;
+  const typeData=DRILL_THREAD_DATA[type];
+  if(!typeData) return;
+  const r=typeData.sizes[key];
+  if(!r) return;
+  document.getElementById('noResultDrill').style.display='none';
+  document.getElementById('mainResultDrill').style.display='';
+  document.getElementById('threadDesDrill').innerHTML=`<span class="badge bc">${r.label}</span> &nbsp;<span style="color:var(--muted);font-weight:600;font-size:13px">${typeData.std}</span>`;
+  document.getElementById('resHeaderDrill').textContent=`⛏ ${r.label}`;
+  document.getElementById('rd-d').textContent=fmt(r.d);
+  document.getElementById('rd-d2').textContent=fmt(r.d2);
+  document.getElementById('rd-d1').textContent=fmt(r.d1);
+  document.getElementById('rd-p').textContent=fmt(r.p);
+  document.getElementById('rd-taper').textContent=typeData.taper;
+  document.getElementById('rd-len').textContent=fmt(r.len,1);
+  drawDrillProfileSvg(r.d, r.p, r.d2, r.d1);
+
+  document.getElementById('tolResultDrill').style.display='none';
+  document.getElementById('tolTableDrill').style.display='';
+  const h=(r.d-r.d1)/2;
+  document.getElementById('tBoltDrill').innerHTML=`
+    <tr><th>Параметр</th><th>Значение</th></tr>
+    <tr><td>Нар. диаметр d</td><td class="n">${fmt(r.d)} мм</td></tr>
+    <tr><td>Средний диаметр d₂</td><td class="n">${fmt(r.d2)} мм</td></tr>
+    <tr><td>Внутренний диаметр d₁</td><td class="n">${fmt(r.d1)} мм</td></tr>
+    <tr><td>Шаг P</td><td class="g">${fmt(r.p)} мм</td></tr>
+    <tr><td>Высота профиля h</td><td class="n">${fmt(h)} мм</td></tr>
+    <tr><td>Длина нарезки</td><td class="n">${fmt(r.len,1)} мм</td></tr>
+    <tr><td>Конусность</td><td class="g">${typeData.taper}</td></tr>
+    <tr><td>Угол профиля</td><td class="g">60°</td></tr>
+    <tr><td>Стандарт</td><td class="g">${typeData.std}</td></tr>
+  `;
+}
+
+// ── PASSES ──
+function calcPasses(h) {
+  // Распределение глубины нарезания резьбы: убывающие черновые проходы,
+  // чистовой (не более 20% глубины и 0.1 мм) и пружинный (без подачи).
+  if(!h || h <= 0 || !isFinite(h)) return [0.0];
+  const r3 = v => Math.round(v*1000)/1000;
+  const passes = [];
+  const finish = Math.min(0.1, h * 0.2);
+  let remaining = h - finish;
+  if (remaining <= 0.005) return [r3(h), 0.0];
+  let step = Math.min(0.4, Math.max(0.02, remaining * 0.35));
+  const minStep = Math.min(0.05, Math.max(0.005, h * 0.02));
+  let guard = 0;
+  while (remaining > 0.001 && guard++ < 500) {
+    const take = Math.min(step, remaining);
+    if (take < 0.001) break;
+    passes.push(r3(take));
+    remaining -= take;
+    step = Math.max(step * 0.7, minStep);
+  }
+  const acc = passes.reduce((a,b)=>a+b, 0);
+  const fin = r3(h - acc);
+  if (fin > 0.001) passes.push(fin);
+  passes.push(0.0); // пружинный — без подачи
+  return passes;
+}
+
+// ── SVG PROFILES ──
+function getThemeColors(){
+  const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+  return {
+    bg:   dark?'#040200':'#f8f4e6',
+    gold: dark?'#f0b830':'#a06800',
+    blue: dark?'#58aee8':'#1060a0',
+    line: dark?'#e8c030':'#b07800',
+    mute: dark?'#6a5020':'#a08040',
+    axis: dark?'#3a2a0a':'#d0c090',
+  };
+}
+function drawProfileSvg(id, d, P, h, d2, d1, angle) {
+  const svg=document.getElementById(id); if(!svg) return;
+  const W=500,H=160,c=getThemeColors();
+  const scale=(W*0.5)/(4*P);
+  const cy=H/2, halfH=h*scale, halfP=P*scale/2;
+  let path=`M 40,${cy+halfH}`;
+  for(let i=0;i<4;i++){const x0=40+i*(2*halfP); path+=` L ${x0+halfP},${cy-halfH} L ${x0+2*halfP},${cy+halfH}`;}
+  svg.innerHTML=`
+    <rect width="${W}" height="${H}" fill="${c.bg}" rx="4"/>
+    <line x1="20" y1="${cy}" x2="${W-20}" y2="${cy}" stroke="${c.axis}" stroke-width="1" stroke-dasharray="4,4"/>
+    <line x1="20" y1="${cy-halfH}" x2="${W-20}" y2="${cy-halfH}" stroke="${c.gold}" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <line x1="20" y1="${cy+halfH*0.08}" x2="${W-20}" y2="${cy+halfH*0.08}" stroke="${c.blue}" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <path d="${path}" fill="none" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
+    <line x1="${W-28}" y1="${cy-halfH}" x2="${W-28}" y2="${cy+halfH}" stroke="${c.gold}" stroke-width="1.2"/>
+    <text x="${W-22}" y="${cy}" fill="${c.gold}" font-size="12" font-family="Courier New" dominant-baseline="middle" font-weight="bold">h=${fmt(h)}</text>
+    <line x1="40" y1="${H-14}" x2="${40+2*halfP}" y2="${H-14}" stroke="${c.mute}" stroke-width="1.2"/>
+    <text x="${40+halfP}" y="${H-3}" fill="${c.mute}" font-size="12" font-family="Courier New" text-anchor="middle">P=${P}</text>
+    <text x="10" y="${cy-halfH+5}" fill="${c.gold}" font-size="12" font-family="Courier New" font-weight="bold">d</text>
+    <text x="10" y="${cy+halfH*0.08+5}" fill="${c.blue}" font-size="12" font-family="Courier New" font-weight="bold">d₁</text>
+    <text x="${40+halfP-10}" y="${cy-halfH-8}" fill="${c.mute}" font-size="12" font-family="Courier New">${angle}°</text>
+  `;
+}
+
+function drawTrapProfileSvg(d, P, h, d2, d1) {
+  const svg=document.getElementById('trapProfileSvg'); if(!svg) return;
+  const W=500,H=160,c=getThemeColors();
+  const scale=(W*0.55)/(4*P);
+  const cy=H/2, halfH=h*scale, halfP=P*scale/2;
+  // трапецеидальный профиль — плоская вершина (P/2 ширина)
+  const top=halfP*0.35, bot=halfP;
+  let path=`M 40,${cy+halfH}`;
+  for(let i=0;i<4;i++){
+    const x0=40+i*(2*halfP);
+    path+=` L ${x0+bot*0.5},${cy-halfH} L ${x0+2*bot-bot*0.5},${cy-halfH} L ${x0+2*bot},${cy+halfH}`;
+  }
+  svg.innerHTML=`
+    <rect width="${W}" height="${H}" fill="${c.bg}" rx="4"/>
+    <line x1="20" y1="${cy}" x2="${W-20}" y2="${cy}" stroke="${c.axis}" stroke-width="1" stroke-dasharray="4,4"/>
+    <line x1="20" y1="${cy-halfH}" x2="${W-20}" y2="${cy-halfH}" stroke="${c.gold}" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <path d="${path}" fill="none" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
+    <text x="${40+halfP}" y="${H-3}" fill="${c.mute}" font-size="12" font-family="Courier New" text-anchor="middle">P=${P}</text>
+    <text x="${W-80}" y="${cy}" fill="${c.gold}" font-size="12" font-family="Courier New">h=${fmt(h)} мм</text>
+    <text x="${40+halfP-12}" y="${cy-halfH-8}" fill="${c.mute}" font-size="12" font-family="Courier New">30°</text>
+  `;
+}
+
+function drawConProfileSvg(d, P, d2, d1, len) {
+  const svg=document.getElementById('conProfileSvg'); if(!svg) return;
+  const W=500,H=160,c=getThemeColors();
+  const taper=1/16;
+  const scale=W*0.7/len;
+  const cy=H/2;
+  const dStart=d-(len/2)*taper*2, dEnd=d+(len/2)*taper*2;
+  const r0=(dStart/2)*scale*0.3, r1=(dEnd/2)*scale*0.3;
+  const cx0=W*0.15, cx1=W*0.85;
+  svg.innerHTML=`
+    <rect width="${W}" height="${H}" fill="${c.bg}" rx="4"/>
+    <line x1="${cx0}" y1="${cy-r0}" x2="${cx1}" y2="${cy-r1}" stroke="${c.line}" stroke-width="3"/>
+    <line x1="${cx0}" y1="${cy+r0}" x2="${cx1}" y2="${cy+r1}" stroke="${c.line}" stroke-width="3"/>
+    <line x1="${cx0}" y1="${cy-r0}" x2="${cx0}" y2="${cy+r0}" stroke="${c.gold}" stroke-width="2"/>
+    <line x1="${cx1}" y1="${cy-r1}" x2="${cx1}" y2="${cy+r1}" stroke="${c.gold}" stroke-width="2"/>
+    <line x1="${cx0}" y1="${cy}" x2="${cx1}" y2="${cy}" stroke="${c.axis}" stroke-width="1" stroke-dasharray="5,3"/>
+    <text x="${(cx0+cx1)/2}" y="${cy+Math.max(r0,r1)+18}" fill="${c.mute}" font-size="12" font-family="Courier New" text-anchor="middle">L=${fmt(len,1)} мм · 1:16</text>
+    <text x="${cx0-5}" y="${cy}" fill="${c.gold}" font-size="11" font-family="Courier New" text-anchor="end">d=${fmt(d)}</text>
+  `;
+}
+
+function drawDrillProfileSvg(d, P, d2, d1) {
+  const svg=document.getElementById('drillProfileSvg'); if(!svg) return;
+  // same as conical but marked as drilling
+  const W=500,H=160,c=getThemeColors();
+  const scale=(W*0.5)/(4*P);
+  const cy=H/2;
+  const h=(d-d1)/2;
+  const halfH=h*scale, halfP=P*scale/2;
+  let path=`M 40,${cy+halfH}`;
+  for(let i=0;i<4;i++){const x0=40+i*(2*halfP); path+=` L ${x0+halfP},${cy-halfH} L ${x0+2*halfP},${cy+halfH}`;}
+  svg.innerHTML=`
+    <rect width="${W}" height="${H}" fill="${c.bg}" rx="4"/>
+    <line x1="20" y1="${cy}" x2="${W-20}" y2="${cy}" stroke="${c.axis}" stroke-width="1" stroke-dasharray="4,4"/>
+    <path d="${path}" fill="none" stroke="${c.line}" stroke-width="3" stroke-linejoin="round"/>
+    <text x="${40+halfP}" y="${H-3}" fill="${c.mute}" font-size="12" font-family="Courier New" text-anchor="middle">P=${fmt(P)}</text>
+    <text x="${W-80}" y="${cy}" fill="${c.gold}" font-size="12" font-family="Courier New">60° · h=${fmt(h)}</text>
+  `;
+}
+
+// ── REFERENCE ──
+const REF_DATA = [
+  {
+    name:'Метрическая резьба',
+    badge:'bm',
+    std:'ГОСТ 24705-2004 · ISO 724',
+    desc:'Профиль — равносторонний треугольник с углом 60°. Основной тип резьбы для крепежа во всём мире. Обозначение: M10 × 1.5',
+    schema: 'metric',
+    links:[
+      {t:'ГОСТ 24705 — текст',u:'https://vsegost.com/Catalog/39/3907.shtml'},
+      {t:'Метрическая резьба — описание',u:'https://studref.com/545943/prochie/metricheskaya_rezba'},
+      {t:'Размеры M1–M48',u:'https://detalmach.ru/spravka428.html'},
+    ],
+  },
+  {
+    name:'Дюймовая UNC/UNF',
+    badge:'bi',
+    std:'ASME B1.1 · ISO 898',
+    desc:'Угол профиля 60°. UNC — крупный шаг (Unified National Coarse), UNF — мелкий (Fine). Широко применяется в США, Канаде, Великобритании.',
+    schema:'inch',
+    links:[
+      {t:'Описание UNC/UNF',u:'https://detalmach.ru/spravka429.html'},
+      {t:'Таблица размеров UNC',u:'https://detalmach.ru/spravka430.html'},
+      {t:'ГОСТ Р 56601 (дюймовые)',u:'https://docs.cntd.ru/document/1200118694'},
+    ],
+  },
+  {
+    name:'Трубная цилиндрическая G',
+    badge:'bp',
+    std:'ГОСТ 6357-81 · ISO 228',
+    desc:'Угол профиля 55° (Whitworth). Применяется для трубных соединений. Обозначение: G 1/2". Герметичность обеспечивается уплотнителем.',
+    schema:'pipe',
+    links:[
+      {t:'ГОСТ 6357 — текст',u:'https://vsegost.com/Catalog/23/23058.shtml'},
+      {t:'Профиль и размеры G',u:'https://detalmach.ru/spravka696.html'},
+      {t:'Трубная резьба — обзор',u:'https://studref.com/545945/prochie/trubnaya_rezba'},
+    ],
+  },
+  {
+    name:'Трапецеидальная Tr',
+    badge:'bt',
+    std:'ГОСТ 9484-81 · ISO 2904',
+    desc:'Профиль — трапеция с углом 30°. Применяется в ходовых парах (ходовые винты станков, домкраты, прессы). Обозначение: Tr 20×4.',
+    schema:'trap',
+    links:[
+      {t:'ГОСТ 9484 — текст',u:'https://vsegost.com/Catalog/22/22279.shtml'},
+      {t:'Описание и размеры Tr',u:'https://detalmach.ru/spravka701.html'},
+      {t:'Трапецеидальная резьба',u:'https://studref.com/524832/tehnika/rezba_trapetseidalnaya_gost_9484'},
+    ],
+  },
+  {
+    name:'Коническая метрическая К',
+    badge:'bc',
+    std:'ГОСТ 25229-82',
+    desc:'Конусность 1:16. Применяется для конических соединений в гидравлике и пневматике. Самоуплотнение за счёт конуса.',
+    schema:'con',
+    links:[
+      {t:'ГОСТ 25229 — текст',u:'https://vsegost.com/Catalog/52/52024.shtml'},
+      {t:'Коническая метрическая К',u:'https://detalmach.ru/spravka698.html'},
+    ],
+  },
+  {
+    name:'Коническая трубная NPT',
+    badge:'bc',
+    std:'ANSI/ASME B1.20.1',
+    desc:'Американская коническая трубная резьба. Конусность 1:16. Обеспечивает герметичность без дополнительного уплотнителя. Угол профиля 60°.',
+    schema:'con',
+    links:[
+      {t:'NPT — размеры и описание',u:'https://detalmach.ru/spravka441.html'},
+      {t:'Коническая трубная резьба',u:'https://detalmach.ru/spravka700.html'},
+    ],
+  },
+  {
+    name:'BSPT / Rc',
+    badge:'bc',
+    std:'ISO 7-1 · ГОСТ 6111',
+    desc:'Британская коническая трубная резьба. Конусность 1:16, угол профиля 55° (Whitworth). Обозначение: Rc 1/2".',
+    schema:'con',
+    links:[
+      {t:'ГОСТ 6111 — текст',u:'https://vsegost.com/Catalog/22/22081.shtml'},
+      {t:'Коническая трубная ГОСТ 6211',u:'https://studref.com/524831/tehnika/rezba_trubnaya_konicheskaya_gost_6211'},
+    ],
+  },
+  {
+    name:'Упорная резьба',
+    badge:'bt',
+    std:'ГОСТ 10177-82 · ISO 10952',
+    desc:'Профиль — несимметричная трапеция: рабочая сторона под углом 3°, нерабочая — 30°. Применяется при больших односторонних нагрузках (домкраты, прессы). Обозначение: S 24×5.',
+    schema:'stopp',
+    links:[
+      {t:'ГОСТ 10177 — текст',u:'https://vsegost.com/Catalog/30/30014.shtml'},
+      {t:'Упорная резьба — профиль',u:'https://studref.com/545947/prochie/upornaya_rezba'},
+      {t:'Упорная резьба (описание)',u:'https://detalmach.ru/spravka435.html'},
+    ],
+  },
+  {
+    name:'Резьба Уитворта BSW',
+    badge:'bp',
+    std:'BS 84 · ISO 226',
+    desc:'Исторически первая стандартизированная резьба. Угол профиля 55°. Применяется в старом британском оборудовании. Обозначение: 1/2" BSW.',
+    schema:'pipe',
+    links:[
+      {t:'BSW — размеры и шаги',u:'https://detalmach.ru/spravka431.html'},
+      {t:'Резьба Уитворта — обзор',u:'https://detalmach.ru/spravka441.html'},
+    ],
+  },
+  {
+    name:'Буровые / замковые (API)',
+    badge:'bc',
+    std:'API Spec 7-2',
+    desc:'Конические резьбы для бурильного инструмента: NC, REG, FH, PAC. Конусность 1:6. Угол профиля 60°. Обозначение: NC38, 3-1/2 REG.',
+    schema:'drill',
+    links:[
+      {t:'ГОСТ 27834 — текст',u:'https://docs.cntd.ru/document/1200027053'},
+      {t:'ГОСТ Р 50864 — замковые',u:'https://docs.cntd.ru/document/1200003785'},
+    ],
+  },
+  {
+    name:'Модульная резьба',
+    badge:'bt',
+    std:'ГОСТ 10593-74',
+    desc:'Применяется в червячных передачах. Шаг определяется через модуль m: P = πm. Угол профиля 40°. Обозначение: m2 (модуль 2).',
+    schema:'modular',
+    links:[
+      {t:'ГОСТ 10593 — текст',u:'https://docs.cntd.ru/document/1200036124'},
+      {t:'Модульная и питчевая резьбы',u:'https://detalmach.ru/spravka437.html'},
+    ],
+  },
+  {
+    name:'Питчевая резьба',
+    badge:'bt',
+    std:'ГОСТ 13518-68',
+    desc:'Применяется в червячных передачах (дюймовая система). Шаг через диаметральный питч Dp. Угол профиля 40°. Обозначение: DP 8.',
+    schema:'modular',
+    links:[
+      {t:'ГОСТ 13518 — текст',u:'https://docs.cntd.ru/document/1200036123'},
+      {t:'Питчевая резьба — размеры',u:'https://detalmach.ru/spravka438.html'},
+    ],
+  },
+  {
+    name:'Окулярная резьба',
+    badge:'bm',
+    std:'ГОСТ 5765-72',
+    desc:'Применяется в оптических приборах (микроскопы, фотообъективы). Угол профиля 60°. Стандартизированы основные размеры для оптики.',
+    schema:'metric',
+    links:[
+      {t:'ГОСТ 5765 — текст',u:'https://docs.cntd.ru/document/1200036120'},
+      {t:'Специальные резьбы оптики',u:'https://detalmach.ru/spravka441.html'},
+    ],
+  },
+  {
+    name:'Круглая резьба Rd',
+    badge:'bm',
+    std:'ГОСТ 13536-68',
+    desc:'Профиль — скруглённый треугольник. Применяется в пожарных кранах, осветительной арматуре (цоколи ламп). Обозначение: Rd 12×P2.54.',
+    schema:'round',
+    links:[
+      {t:'ГОСТ 13536 — текст',u:'https://docs.cntd.ru/document/1200036122'},
+      {t:'Круглая резьба Rd',u:'https://studref.com/545948/prochie/kruglaya_rezba'},
+    ],
+  },
+];
+
+function buildRefGrid(){
+  const grid=document.getElementById('refGrid');
+  if(grid.querySelector('.ref-card')) return; // already built
+
+  // ── Detailed technical SVG profile drawings ──
+  // Each schema: viewBox 240×100, dark/light aware via CSS vars
+  // Uses currentColor trick — stroke set on <svg> element
+
+  // Metric 60° — sharp triangular profile, flat crests/roots per ISO 68-1
+  /*
+   * PRECISE THREAD PROFILE SVGs based on standards research:
+   *
+   * ISO 68-1 Metric 60°:  H=0.866P, crest=H/8 flat, root=H/4 scalloped
+   * UNC/UNF 60°:          same 60° but root fully rounded R≈0.125P (UNR style)
+   * Whitworth/BSP 55°:    H=0.960P, BOTH crest AND root rounded r=0.137P
+   * Trapez Tr 30°:        15° each flank, flat crest=0.366P, flat root=0.366P, h=0.5P
+   * Buttress DIN513 3°/30°: near-vertical load flank 3°, clearance flank 30°, h≈0.6P
+   * Conical NPT/K 1:16:   60° thread on tapered body, taper shown axially
+   * Drill API NC 1:6:     60° thread, steep taper shown axially
+   * Round Rd:             true sinusoidal profile, pure arcs
+   * Modular червячная 40°: 20° each flank, wider flats than Tr
+   *
+   * ViewBox 260×110. Font: monospace. Colors match theme tokens.
+   * Geometry computed per-pitch unit: 1 pitch = 60px wide, 50px deep
+   */
+
+  // ── 1. METRIC ISO 68-1 ──────────────────────────────────────────────────
+  // 60° V, flat crest H/8, root scalloped (bolt). 3 full teeth shown.
+  // Pitch=60, H=0.866*60=52, h=5/8*H=32.5, crest_flat=P/8=7.5, root_r≈P*0.125
+  // Y coords: crest=15, root=15+32=47 ... shifted to show 3 teeth in 260px
+  // Using P=72 for 3 teeth in 240px: crest y=18, root y=18+45=63
+  const svgMetric = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <!-- Reference lines -->
+    <line x1="5" y1="20" x2="250" y2="20" stroke="#f0b83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="68" x2="250" y2="68" stroke="#f0b83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- Filled tooth bodies -->
+    <polygon points="20,68 45,20 55,20 80,68" fill="#f0b83022"/>
+    <polygon points="100,68 125,20 135,20 160,68" fill="#f0b83022"/>
+    <polygon points="180,68 205,20 215,20 240,68" fill="#f0b83022"/>
+    <!-- ISO 68-1 profile: flat H/8 crest, scalloped root (Q bezier simulates arc) -->
+    <path d="M5,68 L20,68 L45,20 L55,20 L80,68 Q90,72 100,68 L125,20 L135,20 L160,68 Q170,72 180,68 L205,20 L215,20 L240,68 L255,68"
+      fill="none" stroke="#f0b830" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- angle arc at tooth center -->
+    <path d="M100,68 A14,14 0 0,0 107,57" fill="none" stroke="#f0b83088" stroke-width="1.2"/>
+    <path d="M120,68 A14,14 0 0,1 113,57" fill="none" stroke="#f0b83088" stroke-width="1.2"/>
+    <!-- Labels -->
+    <text x="110" y="49" text-anchor="middle" font-size="11" fill="#f0b830" font-family="monospace" font-weight="bold">60°</text>
+    <text x="8" y="17" font-size="9" fill="#f0b830" font-family="monospace">d (болт)</text>
+    <text x="8" y="80" font-size="9" fill="#58aee8" font-family="monospace">d₁</text>
+    <!-- pitch line -->
+    <line x1="45" y1="82" x2="125" y2="82" stroke="#906828" stroke-width="1"/>
+    <line x1="45" y1="78" x2="45" y2="86" stroke="#906828" stroke-width="1"/>
+    <line x1="125" y1="78" x2="125" y2="86" stroke="#906828" stroke-width="1"/>
+    <text x="85" y="95" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <!-- depth line -->
+    <line x1="252" y1="20" x2="252" y2="68" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <!-- crest flat annotation -->
+    <line x1="45" y1="13" x2="55" y2="13" stroke="#906828" stroke-width="1"/>
+    <text x="50" y="11" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">P/8</text>
+  </svg>`;
+
+  // ── 2. INCH UNC/UNF ────────────────────────────────────────────────────
+  // 60° V, flat crest H/8, root FULLY ROUNDED R=0.125P (UNR design)
+  const svgInch = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="20" x2="250" y2="20" stroke="#80b8ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="68" x2="250" y2="68" stroke="#80b8ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <polygon points="20,68 45,20 55,20 80,68" fill="#80b8ff18"/>
+    <polygon points="100,68 125,20 135,20 160,68" fill="#80b8ff18"/>
+    <polygon points="180,68 205,20 215,20 240,68" fill="#80b8ff18"/>
+    <!-- UNC: flat H/8 crest, root fully rounded R=0.125P (cubic bezier arc) -->
+    <path d="M5,68 L20,68 L45,20 L55,20 L80,68 C87,75 93,75 100,68 L125,20 L135,20 L160,68 C167,75 173,75 180,68 L205,20 L215,20 L240,68 L255,68"
+      fill="none" stroke="#80b8ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M100,68 A14,14 0 0,0 107,57" fill="none" stroke="#80b8ff88" stroke-width="1.2"/>
+    <path d="M120,68 A14,14 0 0,1 113,57" fill="none" stroke="#80b8ff88" stroke-width="1.2"/>
+    <text x="110" y="49" text-anchor="middle" font-size="11" fill="#80b8ff" font-family="monospace" font-weight="bold">60°</text>
+    <text x="8" y="17" font-size="9" fill="#80b8ff" font-family="monospace">d (bolt)</text>
+    <text x="8" y="80" font-size="9" fill="#58aee8" font-family="monospace">d₁</text>
+    <!-- root radius note -->
+    <text x="92" y="79" font-size="7.5" fill="#906828" font-family="monospace">R</text>
+    <line x1="45" y1="82" x2="125" y2="82" stroke="#906828" stroke-width="1"/>
+    <line x1="45" y1="78" x2="45" y2="86" stroke="#906828" stroke-width="1"/>
+    <line x1="125" y1="78" x2="125" y2="86" stroke="#906828" stroke-width="1"/>
+    <text x="85" y="95" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P=25.4/n</text>
+    <line x1="252" y1="20" x2="252" y2="68" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <line x1="45" y1="13" x2="55" y2="13" stroke="#906828" stroke-width="1"/>
+    <text x="50" y="11" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">P/8</text>
+  </svg>`;
+
+  // ── 3. PIPE / WHITWORTH BSP 55° ─────────────────────────────────────────
+  // KEY DIFFERENCE: BOTH crest AND root are rounded arcs r=0.137P
+  // 55° included = 27.5° each flank. H=0.960P, h=0.640P, r=0.137P
+  // Pitch=72: r≈10px, visible roundness at BOTH peaks and valleys
+  const svgPipe = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="18" x2="252" y2="18" stroke="#f0a83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="70" x2="252" y2="70" stroke="#f0a83030" stroke-width="1" stroke-dasharray="4,3"/>
+    <polygon points="18,70 43,18 65,18 90,70" fill="#f0a83018"/>
+    <polygon points="102,70 127,18 149,18 174,70" fill="#f0a83018"/>
+    <polygon points="186,70 211,18 233,18 252,70" fill="#f0a83018"/>
+    <!-- Whitworth 55° profile: BOTH crest and root rounded arcs (r=0.137P≈10px) -->
+    <!-- Each tooth: rise over 25px horizontally for 52px height → ~55° flanks -->
+    <path d="M5,70 C12,70 15,70 18,70
+             L43,18 C47,11 61,11 65,18
+             L90,70 C94,76 98,76 102,70
+             L127,18 C131,11 145,11 149,18
+             L174,70 C178,76 182,76 186,70
+             L211,18 C215,11 229,11 233,18
+             L252,70"
+      fill="none" stroke="#f0a830" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- angle arc -->
+    <path d="M102,70 A16,16 0 0,0 111,57" fill="none" stroke="#f0a83088" stroke-width="1.2"/>
+    <path d="M138,70 A16,16 0 0,1 129,57" fill="none" stroke="#f0a83088" stroke-width="1.2"/>
+    <text x="120" y="49" text-anchor="middle" font-size="11" fill="#f0a830" font-family="monospace" font-weight="bold">55°</text>
+    <text x="8" y="15" font-size="9" fill="#f0a830" font-family="monospace">d (трубы)</text>
+    <text x="8" y="82" font-size="9" fill="#a07028" font-family="monospace">d₁</text>
+    <!-- both-ends-rounded note -->
+    <text x="54" y="10" font-size="7.5" fill="#906828" font-family="monospace">r=0.137P</text>
+    <text x="96" y="84" font-size="7.5" fill="#906828" font-family="monospace">r</text>
+    <line x1="43" y1="88" x2="127" y2="88" stroke="#906828" stroke-width="1"/>
+    <line x1="43" y1="84" x2="43" y2="92" stroke="#906828" stroke-width="1"/>
+    <line x1="127" y1="84" x2="127" y2="92" stroke="#906828" stroke-width="1"/>
+    <text x="85" y="100" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+  </svg>`;
+
+  // ── 4. TRAPEZOIDAL Tr ISO 2904 / ГОСТ 9484 ────────────────────────────
+  // 30° TOTAL angle = 15° each flank from vertical
+  // h = 0.5P, crest_flat = 0.366P, root_flat = 0.366P (roughly P/3 each)
+  // Pitch=72: h=36, crest=26, root=26, flanks at 15° from vertical
+  // flank horizontal run for 36px height at 15°: tan(15°)*36 ≈ 9.6px
+  const svgTrap = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="17" x2="252" y2="17" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="71" x2="252" y2="71" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- Tr teeth: crest flat 26px, flank run 10px, root flat 26px -->
+    <!-- tooth 1: root 10-36, flank 36-46, crest 46-72, flank 72-82, root 82-108 -->
+    <polygon points="10,71 20,17 56,17 66,71" fill="#e080ff1a"/>
+    <polygon points="82,71 92,17 128,17 138,71" fill="#e080ff1a"/>
+    <polygon points="154,71 164,17 200,17 210,71" fill="#e080ff1a"/>
+    <polyline points="5,71 10,71 20,17 56,17 66,71 82,71 92,17 128,17 138,71 154,71 164,17 200,17 210,71 252,71"
+      fill="none" stroke="#e080ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- flank angle arcs -->
+    <path d="M10,71 L10,55" stroke="#e080ff70" stroke-width="1"/>
+    <path d="M10,55 Q13,55 20,39" fill="none" stroke="#e080ff70" stroke-width="1.2"/>
+    <text x="16" y="54" font-size="8" fill="#e080ff" font-family="monospace">15°</text>
+    <!-- crest and root width labels -->
+    <line x1="20" y1="10" x2="56" y2="10" stroke="#906828" stroke-width="1"/>
+    <text x="38" y="9" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">≈P/3</text>
+    <line x1="66" y1="79" x2="82" y2="79" stroke="#906828" stroke-width="1"/>
+    <text x="74" y="88" text-anchor="middle" font-size="7.5" fill="#906828" font-family="monospace">≈P/3</text>
+    <!-- pitch and height -->
+    <line x1="20" y1="96" x2="92" y2="96" stroke="#906828" stroke-width="1"/>
+    <line x1="20" y1="92" x2="20" y2="100" stroke="#906828" stroke-width="1"/>
+    <line x1="92" y1="92" x2="92" y2="100" stroke="#906828" stroke-width="1"/>
+    <text x="56" y="107" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <line x1="252" y1="17" x2="252" y2="71" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <text x="8" y="14" font-size="9" fill="#e080ff" font-family="monospace">d</text>
+    <text x="8" y="83" font-size="9" fill="#a060d0" font-family="monospace">d₃</text>
+    <text x="100" y="40" text-anchor="middle" font-size="11" fill="#e080ff" font-family="monospace" font-weight="bold">30°</text>
+  </svg>`;
+
+  // ── 5. CONICAL (NPT / K / BSPT) ─────────────────────────────────────────
+  // Shows longitudinal SECTION of pipe with tapered OD/ID and 60° threads
+  // Taper 1:16 = per 210px length, diameter changes by 210/16≈13px on each side
+  // Top surface at y=12..19, bottom at y=88..81 (converging right)
+  const svgCon = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <!-- axis of symmetry -->
+    <line x1="4" y1="50" x2="256" y2="50" stroke="#40c8ff20" stroke-width="1" stroke-dasharray="6,3"/>
+    <!-- pipe body cross-section (tapered walls) -->
+    <polygon points="15,14 240,22 240,78 15,86" fill="#40c8ff08" stroke="none"/>
+    <!-- outer surface lines (tapered) -->
+    <line x1="15" y1="14" x2="240" y2="22" stroke="#40c8ff60" stroke-width="1.2"/>
+    <line x1="15" y1="86" x2="240" y2="78" stroke="#40c8ff60" stroke-width="1.2"/>
+    <!-- thread profile on outer surface: 60° teeth following the taper -->
+    <!-- 8 teeth, each 28px pitch, crests following the taper line y=14+(x-15)/225*8 -->
+    <path d="M20,14 L26,6 L28,14 L34,7 L36,14 L42,8 L44,15 L50,8 L52,15 L58,9 L60,15 L66,9 L68,16 L74,10 L76,16 L82,11 L84,17"
+      fill="none" stroke="#40c8ff" stroke-width="2" stroke-linejoin="round"/>
+    <!-- mirror on bottom -->
+    <path d="M20,86 L26,94 L28,86 L34,93 L36,86 L42,92 L44,85 L50,92 L52,85 L58,91 L60,85 L66,91 L68,84 L74,90 L76,84 L82,89 L84,83"
+      fill="none" stroke="#40c8ff" stroke-width="2" stroke-linejoin="round"/>
+    <!-- end faces -->
+    <line x1="15" y1="14" x2="15" y2="86" stroke="#40c8ff" stroke-width="2"/>
+    <line x1="240" y1="22" x2="240" y2="78" stroke="#40c8ff" stroke-width="2"/>
+    <!-- taper dimension line -->
+    <line x1="15" y1="100" x2="240" y2="100" stroke="#906828" stroke-width="1"/>
+    <text x="127" y="109" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">конус 1:16</text>
+    <!-- thread angle annotation -->
+    <text x="55" y="5" font-size="9" fill="#40c8ff" font-family="monospace">60°</text>
+    <text x="8" y="12" font-size="9" fill="#40c8ff" font-family="monospace">d</text>
+    <text x="8" y="60" font-size="8" fill="#40c8ff80" font-family="monospace">ось</text>
+  </svg>`;
+
+  // ── 6. BUTTRESS / УПОРНАЯ DIN 513 / ГОСТ 10177 ──────────────────────────
+  // 3° load flank (nearly vertical), 30° clearance flank, h=0.6P
+  // Pitch=72: h=43, load flank barely tilts (3°=tan*43≈2.3px horizontal),
+  // clearance flank at 30°=tan(30°)*43≈25px horizontal
+  // Tooth: bottom=72, top=72-43=29. Load flank: x shifts 2px right going up.
+  // Clearance flank: x shifts 25px right going down.
+  const svgStopp = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="21" x2="252" y2="21" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="75" x2="252" y2="75" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- LOAD direction arrow -->
+    <text x="130" y="9" text-anchor="middle" font-size="8" fill="#ff8040" font-family="monospace">← нагрузка</text>
+    <line x1="85" y1="6" x2="72" y2="6" stroke="#ff8040" stroke-width="1.5" marker-end="url(#arrstop)"/>
+    <defs><marker id="arrstop" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#ff8040"/></marker></defs>
+    <!-- 3 teeth: load flank nearly vertical (2px lean), clearance flank 30° (25px lean) -->
+    <!-- tooth 1 -->
+    <polygon points="22,75 24,21 34,21 59,75" fill="#e080ff1a"/>
+    <!-- tooth 2 -->
+    <polygon points="75,75 77,21 87,21 112,75" fill="#e080ff1a"/>
+    <!-- tooth 3 -->
+    <polygon points="128,75 130,21 140,21 165,75" fill="#e080ff1a"/>
+    <polyline points="5,75 22,75 24,21 34,21 59,75 75,75 77,21 87,21 112,75 128,75 130,21 140,21 165,75 185,75"
+      fill="none" stroke="#e080ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- load flank angle arc and label -->
+    <path d="M22,75 L22,55" stroke="#ff804090" stroke-width="1"/>
+    <path d="M22,59 Q23,57 24,54" fill="none" stroke="#ff8040" stroke-width="1.2"/>
+    <text x="27" y="58" font-size="8" fill="#ff8040" font-family="monospace">3°</text>
+    <!-- clearance flank angle arc and label -->
+    <path d="M59,75 L59,65" stroke="#e080ff90" stroke-width="1"/>
+    <path d="M59,67 Q56,63 51,60" fill="none" stroke="#e080ff" stroke-width="1.2"/>
+    <text x="42" y="62" font-size="8" fill="#e080ff" font-family="monospace">30°</text>
+    <!-- labels -->
+    <text x="8" y="18" font-size="9" fill="#e080ff" font-family="monospace">d</text>
+    <text x="8" y="87" font-size="9" fill="#a060d0" font-family="monospace">d₁</text>
+    <line x1="24" y1="89" x2="77" y2="89" stroke="#906828" stroke-width="1"/>
+    <line x1="24" y1="85" x2="24" y2="93" stroke="#906828" stroke-width="1"/>
+    <line x1="77" y1="85" x2="77" y2="93" stroke="#906828" stroke-width="1"/>
+    <text x="50" y="100" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <line x1="252" y1="21" x2="252" y2="75" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="51" font-size="9" fill="#906828" font-family="monospace">h</text>
+  </svg>`;
+
+  // ── 7. DRILLING API / ГОСТ БУРОВЫЕ (1:6 taper, 60°) ─────────────────────
+  // Same as conical but MUCH steeper taper: 1:6
+  // Over 210px length, diameter changes by 210/6=35px each side → very visible taper
+  const svgDrill = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="4" y1="50" x2="256" y2="50" stroke="#40c8ff20" stroke-width="1" stroke-dasharray="6,3"/>
+    <!-- Steep 1:6 taper body -->
+    <polygon points="15,22 235,38 235,62 15,78" fill="#40c8ff08" stroke="none"/>
+    <line x1="15" y1="22" x2="235" y2="38" stroke="#40c8ff60" stroke-width="1.2"/>
+    <line x1="15" y1="78" x2="235" y2="62" stroke="#40c8ff60" stroke-width="1.2"/>
+    <!-- 60° thread on outer taper surface — 7 teeth following taper -->
+    <path d="M20,22 L26,13 L28,22 L34,14 L36,23 L42,15 L44,24 L50,16 L52,25 L58,17 L60,26 L66,19 L68,27 L74,21 L76,29"
+      fill="none" stroke="#40c8ff" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M20,78 L26,87 L28,78 L34,86 L36,77 L42,85 L44,76 L50,84 L52,75 L58,83 L60,74 L66,81 L68,73 L74,79 L76,71"
+      fill="none" stroke="#40c8ff" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="15" y1="22" x2="15" y2="78" stroke="#40c8ff" stroke-width="2"/>
+    <line x1="235" y1="38" x2="235" y2="62" stroke="#40c8ff" stroke-width="2"/>
+    <!-- taper label -->
+    <line x1="15" y1="98" x2="235" y2="98" stroke="#906828" stroke-width="1"/>
+    <text x="125" y="108" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">конус 1:6 · 60°</text>
+    <text x="8" y="20" font-size="9" fill="#40c8ff" font-family="monospace">d</text>
+    <text x="8" y="58" font-size="8" fill="#40c8ff80" font-family="monospace">ось</text>
+  </svg>`;
+
+  // ── 8. ROUND Rd (ГОСТ 13536) ─────────────────────────────────────────────
+  // TRUE sinusoidal / full-arc profile — no straight flanks at all
+  // Looks like smooth sine wave, crests and roots both rounded
+  // Using cubic beziers that approximate a sine wave precisely
+  const svgRound = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="20" x2="252" y2="20" stroke="#58ff9030" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="72" x2="252" y2="72" stroke="#58ff9030" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- sine wave profile: P=72, amplitude=26, centered at y=46 -->
+    <!-- C1 bezier handles at 1/3 and 2/3 of half-period give good sine approx -->
+    <path d="M5,72
+      C17,72 19,20 31,20 C43,20 45,72 57,72
+      C69,72 71,20 83,20 C95,20 97,72 109,72
+      C121,72 123,20 135,20 C147,20 149,72 161,72
+      C173,72 175,20 187,20 C199,20 201,72 213,72
+      L252,72"
+      fill="none" stroke="#58ff90" stroke-width="2.5"/>
+    <!-- filled regions to show material -->
+    <path d="M5,72 C17,72 19,20 31,20 C43,20 45,72 57,72 L57,110 L5,110 Z" fill="#58ff9010"/>
+    <path d="M57,72 C69,72 71,20 83,20 C95,20 97,72 109,72 L109,110 L57,110 Z" fill="#58ff9010"/>
+    <path d="M109,72 C121,72 123,20 135,20 C147,20 149,72 161,72 L161,110 L109,110 Z" fill="#58ff9010"/>
+    <!-- labels -->
+    <text x="19" y="46" text-anchor="middle" font-size="12" fill="#58ff90" font-family="monospace" font-weight="bold">Rd</text>
+    <text x="8" y="17" font-size="9" fill="#58ff90" font-family="monospace">d</text>
+    <text x="8" y="84" font-size="9" fill="#30c060" font-family="monospace">d₁</text>
+    <line x1="31" y1="88" x2="83" y2="88" stroke="#906828" stroke-width="1"/>
+    <line x1="31" y1="84" x2="31" y2="92" stroke="#906828" stroke-width="1"/>
+    <line x1="83" y1="84" x2="83" y2="92" stroke="#906828" stroke-width="1"/>
+    <text x="57" y="100" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P</text>
+    <!-- "скруглённый" note -->
+    <text x="180" y="46" text-anchor="middle" font-size="8" fill="#58ff9080" font-family="monospace">полный</text>
+    <text x="180" y="56" text-anchor="middle" font-size="8" fill="#58ff9080" font-family="monospace">радиус</text>
+  </svg>`;
+
+  // ── 9. MODULAR / PITCH червячная 40° ─────────────────────────────────────
+  // 40° total angle = 20° each flank. Wider flanks than Tr, same flat crest/root concept
+  // h = 0.5P (similar to Tr), crest_flat ≈ 0.31P, root_flat ≈ 0.31P
+  // flank run at 20°: tan(20°)*36 ≈ 13px (vs 10px for Tr 15°)
+  const svgModular = `<svg viewBox="0 0 260 110" class="ref-schema" style="background:var(--profile);border-radius:6px">
+    <line x1="5" y1="17" x2="252" y2="17" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <line x1="5" y1="71" x2="252" y2="71" stroke="#e080ff30" stroke-width="1" stroke-dasharray="4,3"/>
+    <!-- 40° trap: flank run=13px, crest=22px, root=22px, pitch=70px -->
+    <polygon points="13,71 26,17 48,17 61,71" fill="#e080ff1a"/>
+    <polygon points="83,71 96,17 118,17 131,71" fill="#e080ff1a"/>
+    <polygon points="153,71 166,17 188,17 201,71" fill="#e080ff1a"/>
+    <polyline points="5,71 13,71 26,17 48,17 61,71 83,71 96,17 118,17 131,71 153,71 166,17 188,17 201,71 225,71"
+      fill="none" stroke="#e080ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- 20° flank angle arc -->
+    <path d="M13,71 L13,53" stroke="#e080ff70" stroke-width="1"/>
+    <path d="M13,56 Q17,54 22,44" fill="none" stroke="#e080ff" stroke-width="1.2"/>
+    <text x="20" y="52" font-size="8" fill="#e080ff" font-family="monospace">20°</text>
+    <!-- pitch -->
+    <line x1="26" y1="96" x2="96" y2="96" stroke="#906828" stroke-width="1"/>
+    <line x1="26" y1="92" x2="26" y2="100" stroke="#906828" stroke-width="1"/>
+    <line x1="96" y1="92" x2="96" y2="100" stroke="#906828" stroke-width="1"/>
+    <text x="61" y="107" text-anchor="middle" font-size="9" fill="#906828" font-family="monospace">P=π·m</text>
+    <line x1="252" y1="17" x2="252" y2="71" stroke="#906828" stroke-width="1"/>
+    <text x="258" y="48" font-size="9" fill="#906828" font-family="monospace">h</text>
+    <text x="8" y="14" font-size="9" fill="#e080ff" font-family="monospace">d</text>
+    <text x="8" y="83" font-size="9" fill="#a060d0" font-family="monospace">d₁</text>
+    <text x="105" y="42" text-anchor="middle" font-size="11" fill="#e080ff" font-family="monospace" font-weight="bold">40°</text>
+  </svg>`;
+
+  const schemaMap={
+    metric: svgMetric,
+    inch:   svgInch,
+    pipe:   svgPipe,
+    trap:   svgTrap,
+    con:    svgCon,
+    drill:  svgDrill,
+    stopp:  svgStopp,
+    round:  svgRound,
+    modular:svgModular,
+  };
+  grid.innerHTML = REF_DATA.map(r=>`
+    <div class="ref-card">
+      <div class="ref-card-head">
+        <h3><span class="badge ${r.badge}" style="font-size:.7rem;padding:3px 10px">${r.badge==='bm'?'⚙':r.badge==='bi'?'🔩':r.badge==='bp'?'🚿':'🔺'}</span> ${r.name}</h3>
+        <div class="std">${r.std}</div>
+      </div>
+      <div class="ref-card-body">
+        ${schemaMap[r.schema]||''}
+        <p>${r.desc}</p>
+        <div class="links">${r.links.map(l=>`<a href="${l.u}" target="_blank" rel="noopener">📖 ${l.t}</a>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Init v4.1: robust initialization
+function initAll() {
+  // Активируем начальную вкладку — это также устанавливает currentMainTab
+  // и показывает/скрывает кнопку правильно
+  showMainTab('metric');
+  try { onConTypeChange(); } catch(e) { console.error('Init con:', e); }
+  try { onDrillTypeChange(); } catch(e) { console.error('Init drill:', e); }
+  try { onTrapDiamChange(); } catch(e) { console.error('Init trap:', e); }
+}
+// Run immediately (script is at end of body, DOM is ready)
+initAll();
+// Safety net: also run on DOMContentLoaded and load
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initAll);
+} else if (!document.getElementById('mPitch').value) {
+  // DOM already ready but mPitch empty — re-init
+  initAll();
+}
+window.addEventListener('load', function() {
+  if (!document.getElementById('mPitch').value) initAll();
+});
+
+// Measure real header height for sticky tabs offset
+function updateHdrHeight() {
+  const hdr = document.querySelector('.hdr');
+  if (hdr) {
+    document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+  }
+}
+updateHdrHeight();
+window.addEventListener('resize', updateHdrHeight);
+
+// ══════════════════════════════════════════════════════
+// УНИВЕРСАЛЬНЫЙ КАЛЬКУЛЯТОР РЕЗЬБЫ (v3.5)
+// ══════════════════════════════════════════════════════
+
+function onUcTypeChange() {
+  const t = document.getElementById('ucType').value;
+  const dSel = document.getElementById('ucDiamUnit');
+  const pSel = document.getElementById('ucPitchUnit');
+  const newD = (t === 'inch60') ? 'inch' : 'mm';
+  const newP = (t === 'inch60') ? 'tpi' : 'mm';
+  if (dSel.value !== newD) { dSel.value = newD; ucConvertDiam(); }
+  if (pSel.value !== newP) { pSel.value = newP; ucConvertPitch(); }
+}
+
+// Previous diameter value & unit for conversion
+let _ucPrevDiam = { val: 10, unit: 'mm' };
+let _ucPrevPitch = { val: 1.5, unit: 'mm' };
+
+function ucConvertDiam() {
+  const inp = document.getElementById('ucDiam');
+  const unit = document.getElementById('ucDiamUnit').value;
+  let v = parseFloat(inp.value);
+  if (isNaN(v) || v <= 0) return;
+  const prev = _ucPrevDiam.unit;
+  if (prev === 'mm' && unit === 'inch') {
+    v = v / 25.4;
+    inp.value = v.toFixed(4);
+    inp.step = '0.0001';
+  } else if (prev === 'inch' && unit === 'mm') {
+    v = v * 25.4;
+    inp.value = v.toFixed(2);
+    inp.step = '0.01';
+  }
+  _ucPrevDiam = { val: parseFloat(inp.value), unit: unit };
+}
+
+function ucConvertPitch() {
+  const inp = document.getElementById('ucPitch');
+  const unit = document.getElementById('ucPitchUnit').value;
+  let v = parseFloat(inp.value);
+  if (isNaN(v) || v <= 0) return;
+  const prev = _ucPrevPitch.unit;
+  if (prev === 'mm' && unit === 'tpi') {
+    v = 25.4 / v;
+    inp.value = v.toFixed(2);
+    inp.step = '0.5';
+  } else if (prev === 'tpi' && unit === 'mm') {
+    v = 25.4 / v;
+    inp.value = v.toFixed(4);
+    inp.step = '0.01';
+  }
+  _ucPrevPitch = { val: parseFloat(inp.value), unit: unit };
+}
+
+function calcUniversal() {
+  const type = document.getElementById('ucType').value;
+  const dUnit = document.getElementById('ucDiamUnit').value;
+  const pUnit = document.getElementById('ucPitchUnit').value;
+  let dRaw = parseFloat(document.getElementById('ucDiam').value);
+  let pRaw = parseFloat(document.getElementById('ucPitch').value);
+
+  if (!dRaw || dRaw <= 0 || !pRaw || pRaw <= 0) {
+    alert('Введите корректные диаметр и шаг');
+    return;
+  }
+
+  const d = dUnit === 'inch' ? dRaw * 25.4 : dRaw;
+  const P = pUnit === 'tpi' ? 25.4 / pRaw : pRaw;
+  const dInch = d / 25.4;
+  const tpi = 25.4 / P;
+  const SQ3 = Math.sqrt(3);
+
+  let H, h, d2, d1, D1, angle, angleSub, formulas, designation;
+
+  if (type === 'metric60') {
+    // ГОСТ 9150 / ISO 68-1, ГОСТ 24705 / ISO 724
+    H = P * SQ3 / 2;
+    h = 5 / 8 * H;
+    d2 = d - 0.6495190528 * P;
+    d1 = d - 1.0825317547 * P;          // d1/D1 (basic)
+    const d3 = d - 1.2268693968 * P;    // d3 наружной резьбы
+    D1 = d1;
+    angle = '60°';
+    angleSub = 'ГОСТ 9150 / ISO 68-1';
+    designation = 'M' + d.toFixed(2) + '×' + P.toFixed(2);
+    formulas = `<b>Формулы (метрическая 60°):</b><br>
+      H = P·√3/2 = ${H.toFixed(4)} мм<br>
+      h = 5H/8 = ${h.toFixed(4)} мм<br>
+      d₂ = d − 0.649519·P = ${d2.toFixed(4)} мм<br>
+      d₃ = d − 1.226869·P = ${d3.toFixed(4)} мм (внутренний болта)<br>
+      D₁ = d₁ = d − 1.082532·P = ${d1.toFixed(4)} мм<br>
+      Сверло ≈ D₁ = ${d1.toFixed(2)} мм`;
+  } else if (type === 'inch60') {
+    // ASME B1.1, профиль 60°
+    H = P * SQ3 / 2;
+    h = 5 / 8 * H;
+    d2 = d - 0.6495190528 * P;
+    d1 = d - 1.0825317547 * P;
+    const d3 = d - 1.2268693968 * P;
+    D1 = d1;
+    angle = '60°';
+    angleSub = 'ASME B1.1';
+    designation = dInch.toFixed(4) + '" − ' + tpi.toFixed(1) + ' TPI';
+    formulas = `<b>Формулы (дюймовая 60°):</b><br>
+      P = 25.4/TPI = ${P.toFixed(4)} мм (${tpi.toFixed(1)} TPI)<br>
+      H = P·√3/2 = ${H.toFixed(4)} мм<br>
+      h = 5H/8 = ${h.toFixed(4)} мм<br>
+      d₂ = d − 0.649519·P = ${d2.toFixed(4)} мм<br>
+      d₁ = d − 1.082532·P = ${d1.toFixed(4)} мм<br>
+      d₃ = d − 1.226869·P = ${d3.toFixed(4)} мм`;
+  } else if (type === 'pipe55') {
+    // ГОСТ 6357-81 / ISO 228-1, профиль Витворта 55°
+    H = 0.960491 * P;
+    h = 0.640327 * P;
+    d2 = d - 0.640327 * P;
+    d1 = d - 1.280654 * P;
+    D1 = d1;
+    angle = '55°';
+    angleSub = 'ГОСТ 6357 / ISO 228-1';
+    designation = 'G (d=' + d.toFixed(2) + ' мм, ' + tpi.toFixed(1) + ' TPI)';
+    const r = 0.137329 * P;
+    formulas = `<b>Формулы (трубная Витворта 55°):</b><br>
+      H = 0.960491·P = ${H.toFixed(4)} мм<br>
+      h = 0.640327·P = ${h.toFixed(4)} мм<br>
+      d₂ = d − 0.640327·P = ${d2.toFixed(4)} мм<br>
+      d₁ = D₁ = d − 1.280654·P = ${d1.toFixed(4)} мм<br>
+      Радиус скругления r = 0.137329·P = ${r.toFixed(4)} мм`;
+  } else if (type === 'trap30') {
+    // ГОСТ 24737 / ISO 2901, трапецеидальная резьба 30°
+    const ac = trapAc(P);
+    H = P / (2 * Math.tan(Math.PI / 12));  // 1.866·P
+    h = 0.5 * P;                           // рабочая высота H1
+    d2 = d - 0.5 * P;
+    d1 = d - P - 2 * ac;                   // внутренний диаметр болта d3
+    D1 = d - P;                            // внутренний диаметр гайки
+    const D4 = d + 2 * ac;                 // наружный диаметр гайки
+    angle = '30°';
+    angleSub = 'ГОСТ 24737 / ISO 2901 (15°+15°)';
+    designation = 'Tr ' + d.toFixed(2) + '×' + P.toFixed(2);
+    formulas = `<b>Формулы (трапецеидальная 30°):</b><br>
+      H = P/(2·tg15°) = 1.866·P = ${H.toFixed(4)} мм<br>
+      h = H1 = P/2 = ${h.toFixed(4)} мм<br>
+      d₂ = d − P/2 = ${d2.toFixed(4)} мм<br>
+      d₃ = d − P − 2·ac = ${d1.toFixed(4)} мм (внутренний болта)<br>
+      D₁ = d − P = ${D1.toFixed(4)} мм (внутренний гайки)<br>
+      D₄ = d + 2·ac = ${D4.toFixed(4)} мм (наружный гайки)<br>
+      ac = ${ac.toFixed(3)} мм (ГОСТ 24737 / ISO 2901)`;
+    document.getElementById('uc-D1').textContent = D4.toFixed(3);
+    document.querySelector('#uc-D1').closest('.rcard').querySelector('.rlabel').textContent = 'Наруж. гайки D₄';
+  }
+
+  const drill = (type === 'trap30') ? D1 : d1;
+  const rod = d - 0.05 * P;
+  const area1 = Math.PI * Math.pow(d1, 2) / 4;
+  const area2 = Math.PI * Math.pow(d2, 2) / 4;
+
+  document.getElementById('noResultUc').style.display = 'none';
+  document.getElementById('ucResult').style.display = '';
+
+  document.getElementById('ucDesignation').textContent = designation;
+  document.getElementById('uc-d').textContent = d.toFixed(3);
+  document.getElementById('uc-d2').textContent = d2.toFixed(3);
+  document.getElementById('uc-d1').textContent = d1.toFixed(3);
+  if (type !== 'trap30') {
+    document.getElementById('uc-D1').textContent = D1.toFixed(3);
+    const lbl = document.querySelector('#uc-D1').closest('.rcard').querySelector('.rlabel');
+    lbl.textContent = 'Внутр. гайки D₁';
+  }
+  document.getElementById('uc-P').textContent = P.toFixed(3);
+  document.getElementById('uc-H').textContent = H.toFixed(4);
+  document.getElementById('uc-h').textContent = h.toFixed(4);
+  document.getElementById('uc-angle').textContent = angle;
+  document.getElementById('uc-angle-sub').textContent = angleSub;
+  document.getElementById('uc-drill').textContent = drill.toFixed(2);
+  document.getElementById('uc-rod').textContent = rod.toFixed(2);
+  document.getElementById('uc-area1').textContent = area1.toFixed(1);
+  document.getElementById('uc-area2').textContent = area2.toFixed(1);
+  document.getElementById('ucFormulas').innerHTML = formulas;
+
+  let convNote = '';
+  if (dUnit === 'inch') convNote += 'd = ' + dRaw.toFixed(4) + '" = ' + d.toFixed(3) + ' мм. ';
+  if (pUnit === 'tpi') convNote += 'P = ' + pRaw.toFixed(1) + ' TPI = ' + P.toFixed(4) + ' мм.';
+  const infoUc = document.getElementById('infoBoxUc');
+  if (convNote) {
+    infoUc.innerHTML = '<b>Конвертация:</b> ' + convNote;
+    infoUc.style.display = '';
+  } else {
+    infoUc.style.display = 'none';
+  }
+
+  document.getElementById('resHeaderUc').textContent = '📐 ' + designation;
+  buildUcPasses(h);
+}
+
+function buildUcPasses(h) {
+  const passes = calcPasses(h);
+  let acc = 0;
+  let html = '<tr><th>№</th><th>Глубина, мм</th><th>Σ, мм</th><th>Тип</th></tr>';
+  const n = passes.length;
+  passes.forEach((p, i) => {
+    acc += p;
+    const type = (i === n - 1) ? 'Пружинный' : (i === n - 2) ? 'Чистовой' : 'Черновой';
+    const cls = type === 'Чистовой' ? ' class="g"' : type === 'Пружинный' ? ' class="ok"' : '';
+    html += `<tr><td${cls}>${i + 1}</td><td${cls}>${p.toFixed(3)}</td><td${cls}>${acc.toFixed(3)}</td><td${cls}>${type}</td></tr>`;
+  });
+  document.getElementById('ucPassTable').innerHTML = html;
+}
+
+
+// ══════════════════════════════════════════════════════
+// УНИВЕРСАЛЬНАЯ ДЕЛИТЕЛЬНАЯ ГОЛОВКА (УДГ)
+// ══════════════════════════════════════════════════════
+function udgParseInts(str){
+  return String(str).split(/[,\s;]+/).map(x=>parseInt(x,10)).filter(x=>Number.isFinite(x)&&x>0);
+}
+function udgGcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ const t=a%b; a=b; b=t; } return a||1; }
+function udgDecFraction(str){
+  const s=String(str).trim().replace(',','.');
+  if(!/^\d+(\.\d+)?$/.test(s)) return null;
+  const parts=s.split('.');
+  const den=Math.pow(10, parts[1] ? parts[1].length : 0);
+  const num=parseInt(parts[0],10)*den + parseInt(parts[1]||'0',10);
+  const g=udgGcd(num,den);
+  return {num:num/g, den:den/g};
+}
+function udgModeChange(){
+  const m=document.getElementById('udgMode').value;
+  document.getElementById('udgZField').style.display = (m==='angle') ? 'none' : '';
+  document.getElementById('udgAngleField').style.display = (m==='angle') ? '' : 'none';
+}
+function udgSimpleOptions(z,N,plates){
+  const out=[];
+  const q=Math.floor(N/z), s=N-q*z;
+  if(s===0){ out.push({H:plates[0]||1, q:q, k:0}); return out; }
+  for(const H of plates){
+    const prod=s*H;
+    if(prod % z === 0) out.push({H:H, q:q, k:prod/z});
+  }
+  out.sort((a,b)=> a.k-b.k || b.H-a.H);
+  return out;
+}
+function udgFormatTurns(q,k,H){
+  if(k===0) return q + ' об.';
+  return q + ' об. + ' + k + ' отв. (круг ' + H + ')';
+}
+function udgFindGears(target, gears){
+  const res=[];
+  const tol=1e-5*Math.max(1,target);
+  for(let i=0;i<gears.length;i++) for(let j=0;j<gears.length;j++){
+    if(i===j) continue;
+    const val=gears[i]/gears[j];
+    const err=Math.abs(val-target);
+    if(err<=tol) res.push({pairs:[[gears[i],gears[j]]], value:val, err:err});
+  }
+  for(let i=0;i<gears.length;i++) for(let j=0;j<gears.length;j++){
+    if(i===j) continue;
+    const r1=gears[i]/gears[j];
+    for(let k=0;k<gears.length;k++){
+      if(k===i||k===j) continue;
+      for(let l=0;l<gears.length;l++){
+        if(l===k||l===i||l===j) continue;
+        const val=r1*gears[k]/gears[l];
+        const err=Math.abs(val-target);
+        if(err<=tol*5) res.push({pairs:[[gears[i],gears[j]],[gears[k],gears[l]]], value:val, err:err});
+      }
+    }
+  }
+  res.sort((a,b)=> a.err-b.err || a.pairs.length-b.pairs.length || a.value-b.value);
+  const seen=new Set(), out=[];
+  for(const r of res){
+    const key=r.pairs.map(p=>p.join('/')).sort().join('*');
+    if(seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+    if(out.length>=8) break;
+  }
+  return out;
+}
+function udgDiffCandidates(z,N,plates,gears){
+  const out=[];
+  const span=Math.max(12, Math.ceil(z*0.15));
+  const lo=Math.max(2,z-span), hi=z+span;
+  for(let z0=lo; z0<=hi; z0++){
+    if(z0===z) continue;
+    const simple=udgSimpleOptions(z0,N,plates);
+    if(!simple.length) continue;
+    const ratio=N*(z0-z)/z0;
+    const combos=udgFindGears(Math.abs(ratio),gears);
+    if(!combos.length) continue;
+    out.push({
+      z0:z0,
+      simple:simple[0],
+      simpleAll:simple.slice(0,3),
+      ratio:ratio,
+      combos:combos.slice(0,4),
+      dist:Math.abs(z0-z)
+    });
+  }
+  out.sort((a,b)=> a.dist-b.dist || a.simple.k-b.simple.k);
+  return out;
+}
+function calcUdgAngle(N, angleStr, plates){
+  const f=udgDecFraction(angleStr);
+  if(!f) return null;
+  const totalNum=f.num*N, totalDen=f.den*360;
+  const q=Math.floor(totalNum/totalDen);
+  const remNum=totalNum-q*totalDen;
+  if(remNum===0){
+    return {q:q, rn:0, rd:1, exactExists:true, options:[{H:plates[0]||1,q:q,k:0,errDeg:0,exact:true,actualDeg:q*360/N}]};
+  }
+  const g=udgGcd(remNum,totalDen);
+  const rn=remNum/g, rd=totalDen/g;
+  const options=[];
+  for(const H of plates){
+    const k=Math.round(rn*H/rd);
+    const errTurns=Math.abs(k/H - rn/rd);
+    options.push({H:H,q:q,k:k,errDeg:errTurns*360/N,exact:errTurns<1e-9,actualDeg:(q+k/H)*360/N});
+  }
+  const exact=options.filter(o=>o.exact);
+  if(exact.length){
+    exact.sort((a,b)=> a.k-b.k || b.H-a.H);
+    return {q:q, rn:rn, rd:rd, exactExists:true, options:exact.slice(0,8)};
+  }
+  options.sort((a,b)=> a.errDeg-b.errDeg || b.H-a.H);
+  return {q:q, rn:rn, rd:rd, exactExists:false, options:options.slice(0,8)};
+}
+function udgEscape(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function calcUdg(){
+  const N=parseInt(document.getElementById('udgN').value,10);
+  const mode=document.getElementById('udgMode').value;
+  const plates=udgParseInts(document.getElementById('udgPlates').value);
+  const gears=udgParseInts(document.getElementById('udgGears').value);
+  const sum=document.getElementById('udgSummary');
+  const tbl=document.getElementById('udgTable');
+  if(!N || N<1){ alert('Укажите корректное передаточное число N'); return; }
+  if(!plates.length){ alert('Укажите набор дисков (числа отверстий)'); return; }
+  document.getElementById('noResultUdg').style.display='none';
+  document.getElementById('udgResult').style.display='';
+  let html='';
+  let table='';
+
+  if(mode==='simple' || mode==='diff'){
+    const z=parseInt(document.getElementById('udgZ').value,10);
+    if(!z || z<2){ alert('Укажите число делений z (не меньше 2)'); return; }
+    if(mode==='simple'){
+      const opts=udgSimpleOptions(z,N,plates);
+      const g=udgGcd(N%z,z);
+      const fn=(N%z)/g, fd=z/g;
+      const ratioStr = (N%z===0) ? (Math.floor(N/z)+' оборота (делится нацело)') : (Math.floor(N/z)+' + '+fn+'/'+fd);
+      document.getElementById('resHeaderUdg').textContent='🧭 Простое деление · z='+z+' · N='+N;
+      if(opts.length){
+        const best=opts[0];
+        html += '<div class="ibox"><b>Передаточное число рукоятки:</b> N/z = '+N+'/'+z+' = '+ratioStr+'.<br>'+
+          '<b>Рекомендация:</b> повернуть рукоятку на <b>'+udgFormatTurns(best.q,best.k,best.H)+'</b>.</div>';
+        table = '<div class="twrap"><table class="rt"><tr><th>Круг диска H</th><th>Обороты рукоятки</th><th>Отверстия k</th></tr>';
+        opts.slice(0,10).forEach(o=>{
+          table += '<tr><td class="g">'+o.H+'</td><td class="n">'+o.q+'</td><td class="ok">'+o.k+'</td></tr>';
+        });
+        table += '</table></div>';
+      } else {
+        const need=(z/udgGcd(z,N));
+        html += '<div class="ibox warn"><b>Простое деление невозможно:</b> для z='+z+' требуется круг, кратный '+need+' отверстиям, но его нет в вашем наборе. Показываю дифференциальное деление.</div>';
+        const cands=udgDiffCandidates(z,N,plates,gears);
+        if(cands.length){
+          html += '<div class="ibox"><b>Дифференциальное деление — подходящие варианты:</b></div>';
+          table = '<div class="twrap"><table class="rt"><tr><th>z₀</th><th>Простое деление для z₀</th><th>i = N(z₀−z)/z₀</th><th>Гитара</th><th>Направление</th></tr>';
+          cands.slice(0,8).forEach(c=>{
+            const gearsStr=c.combos.map(g=>g.pairs.map(p=>p[0]+'/'+p[1]).join(' × ')).join('; ');
+            const dir=c.ratio<0?'паразитная шестерня (реверс)':'прямое';
+            table += '<tr><td class="g">'+c.z0+'</td><td>'+udgFormatTurns(c.simple.q,c.simple.k,c.simple.H)+'</td><td class="n">'+c.ratio.toFixed(4)+'</td><td class="w">'+gearsStr+'</td><td class="n">'+dir+'</td></tr>';
+          });
+          table += '</table></div>';
+        } else {
+          table = '<div class="ibox warn">Не удалось подобрать z₀ и шестерни из указанного набора. Добавьте шестерни или проверьте набор дисков.</div>';
+        }
+      }
+    } else {
+      document.getElementById('resHeaderUdg').textContent='🧭 Дифференциальное деление · z='+z+' · N='+N;
+      const simpleZ=udgSimpleOptions(z,N,plates);
+      if(simpleZ.length){
+        html += '<div class="ibox"><b>Для z='+z+' доступно простое деление:</b> рукоятка на '+udgFormatTurns(simpleZ[0].q,simpleZ[0].k,simpleZ[0].H)+'. Дифференциальное деление не требуется.</div>';
+      }
+      if(!gears.length){
+        html += '<div class="ibox warn">Укажите набор сменных шестерён.</div>';
+      } else {
+        const cands=udgDiffCandidates(z,N,plates,gears);
+        if(cands.length){
+          html += '<div class="ibox">Подобраны варианты z₀ рядом с z, для которых простое деление выполнимо, а передаточное отношение гитары реализуется шестернями из набора. Знак «−» — вращение диска противоположное (паразитная шестерня).</div>';
+          table = '<div class="twrap"><table class="rt"><tr><th>z₀</th><th>Простое деление для z₀</th><th>i = N(z₀−z)/z₀</th><th>Гитара</th><th>Направление</th></tr>';
+          cands.slice(0,10).forEach(c=>{
+            const gearsStr=c.combos.map(g=>g.pairs.map(p=>p[0]+'/'+p[1]).join(' × ')).join('; ');
+            const dir=c.ratio<0?'паразитная шестерня (реверс)':'прямое';
+            table += '<tr><td class="g">'+c.z0+'</td><td>'+udgFormatTurns(c.simple.q,c.simple.k,c.simple.H)+'</td><td class="n">'+c.ratio.toFixed(4)+'</td><td class="w">'+gearsStr+'</td><td class="n">'+dir+'</td></tr>';
+          });
+          table += '</table></div>';
+        } else {
+          table = '<div class="ibox warn">Не удалось подобрать z₀ и шестерни из указанного набора. Проверьте набор шестерён или добавьте нужные.</div>';
+        }
+      }
+    }
+  } else { // angle
+    const angleStr=document.getElementById('udgAngle').value;
+    const f=udgDecFraction(angleStr);
+    if(!f){ alert('Укажите корректный угол в градусах (например 15 или 15.5)'); return; }
+    const res=calcUdgAngle(N, angleStr, plates);
+    const angle=f.num/f.den;
+    const g=udgGcd(f.num,f.den);
+    document.getElementById('resHeaderUdg').textContent='🧭 Угловое деление · α='+angle+'° · N='+N;
+    let fracStr='';
+    if(res.rn===0) fracStr='целое число оборотов';
+    else fracStr=' i = '+res.q+' + '+res.rn+'/'+res.rd+' оборота';
+    html += '<div class="ibox"><b>Угол α = '+angle.toFixed(4)+'°.</b><br>Число оборотов рукоятки: α·N/360 = '+angle+'·'+N+'/360 = '+fracStr+'.</div>';
+    const best=res.options[0];
+    if(best){
+      if(best.exact){
+        html += '<div class="ibox"><b>Рекомендация:</b> повернуть рукоятку на <b>'+udgFormatTurns(best.q,best.k,best.H)+'</b> — точно '+angle+'°.</div>';
+      } else {
+        html += '<div class="ibox warn"><b>Точного сочетания на дисках нет.</b> Ближайшее: '+udgFormatTurns(best.q,best.k,best.H)+' → '+best.actualDeg.toFixed(4)+'° (погрешность '+ (best.errDeg*60).toFixed(1) +' угл. мин).</div>';
+      }
+      table = '<div class="twrap"><table class="rt"><tr><th>Круг H</th><th>Обороты q</th><th>Отверстия k</th><th>Фактический угол</th><th>Погрешность</th></tr>';
+      res.options.forEach(o=>{
+        const err = o.exact ? '<span class="ok">точно</span>' : (o.errDeg*60).toFixed(1)+'′';
+        table += '<tr><td class="g">'+o.H+'</td><td class="n">'+o.q+'</td><td class="ok">'+o.k+'</td><td class="n">'+o.actualDeg.toFixed(4)+'°</td><td class="n">'+err+'</td></tr>';
+      });
+      table += '</table></div>';
+    }
+  }
+  sum.innerHTML=html;
+  tbl.innerHTML=table;
+  udgFillDefaults();
+}
+function udgFillDefaults(){
+  const p=document.getElementById('udgPlates'); if(p && !p.value) p.value=UDG_DEFAULT_PLATES;
+  const g=document.getElementById('udgGears'); if(g && !g.value) g.value=UDG_DEFAULT_GEARS;
+}
+const UDG_DEFAULT_PLATES="15,16,17,18,19,20,21,23,24,25,27,29,30,31,33,37,39,41,43,47,49,53,54,57,58,59,62,66";
+const UDG_DEFAULT_GEARS="20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,110,120";
+
+</script>
+</body>
+</html>

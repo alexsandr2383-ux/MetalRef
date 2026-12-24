@@ -1,0 +1,30 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Old local APK/archive builds (release assets live on GitHub Releases)
+*.apk
+*.zip
+*.7z
+*.aab
+
+# IDE / Kotlin / build outputs
+/.idea/
+/.kotlin/
+/app/build/
+
+# Icon drafts / legacy data
+/icon_concepts/
+html_data.js
