@@ -55,6 +55,8 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`. Готовый APK также 
 - `metalref_lite_*.html`, `metalref_thread_calc_v4.1.html` — HTML-версии;
 - `AUDIT_*.md` — материалы аудита точности.
 
-## Лицензия
+## Авторство и лицензия
 
-© 2026 Александр Михайлович Скляров. Все права защищены.
+**Автор и правообладатель:** Александр Михайлович Скляров · © 2026. Все права защищены.
+
+См. [LICENSE](LICENSE) и [AUTHORS.md](AUTHORS.md).
