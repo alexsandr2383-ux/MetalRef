@@ -716,16 +716,18 @@ private fun ParamRow(label: String, value: String, highlight: Boolean = false) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = TextSecond,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f))
+            fontSize = 13.sp, lineHeight = 18.sp,
+            modifier = Modifier.weight(0.9f))
+        Spacer(Modifier.width(8.dp))
         Text(value,
             color = if (highlight) GoldBright else TextPrimary,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal)
+            fontSize = 14.sp, lineHeight = 18.sp,
+            fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.4f))
     }
     HorizontalDivider(color = GoldDark.copy(alpha = 0.4f), thickness = 0.5.dp)
 }
