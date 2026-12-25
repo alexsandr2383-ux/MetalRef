@@ -59,6 +59,33 @@ fun ThreadCalcScreen(
                 Text("📖 СПРАВКА", color = SteelBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth().background(BgCardAlt).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ThreadMode.values().forEach { m ->
+                val sel = state.mode == m
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (sel) BgCard else Color.Transparent)
+                        .border(if (sel) 1.dp else 0.dp, if (sel) GoldDark else Color.Transparent, RoundedCornerShape(6.dp))
+                        .clickable { viewModel.setMode(m); activeTab = 0 }
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        m.label,
+                        color = if (sel) Gold else TextDim,
+                        fontSize = 12.sp,
+                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -69,16 +96,16 @@ fun ThreadCalcScreen(
         ) {
             // ── Панель параметров ─────────────────────────────────────────
             SectionCard("⚙  ПАРАМЕТРЫ РЕЗЬБЫ") {
-                // Тип резьбы
-                FieldLabel("Тип резьбы")
-                DropdownField(
-                    options = ThreadStandard.values().map { it.label },
-                    selected = state.standard.ordinal,
-                    onSelect = { viewModel.selectStandard(ThreadStandard.values()[it]) }
-                )
-                Spacer(Modifier.height(12.dp))
+                if (state.mode == ThreadMode.TABLES) {
+                    FieldLabel("Тип резьбы")
+                    DropdownField(
+                        options = ThreadStandard.values().map { it.label },
+                        selected = state.standard.ordinal,
+                        onSelect = { viewModel.selectStandard(ThreadStandard.values()[it]) }
+                    )
+                    Spacer(Modifier.height(12.dp))
 
-                when (state.standard) {
+                    when (state.standard) {
                     ThreadStandard.METRIC -> {
                         // Диаметр
                         FieldLabel("Номинальный диаметр, мм")
@@ -200,55 +227,55 @@ fun ThreadCalcScreen(
                         )
                         Spacer(Modifier.height(12.dp))
                     }
-                    ThreadStandard.UNIVERSAL -> {
-                        FieldLabel("Тип резьбы")
-                        DropdownField(
-                            options = UniversalThreadType.values().map { it.label },
-                            selected = state.universalType.ordinal,
-                            onSelect = { viewModel.selectUniversalType(UniversalThreadType.values()[it]) }
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        FieldLabel("Наружный диаметр d")
-                        CalcField(
-                            value = state.universalDText,
-                            onValueChange = { viewModel.setUniversalD(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                            numeric = true
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        ChipGrid(
-                            items = listOf(false to "мм", true to "дюйм"),
-                            columns = 2,
-                            label = { it.second },
-                            selected = { state.universalDInch == it.first },
-                            onSelect = { viewModel.setUniversalDInch(it.first) }
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        FieldLabel(if (state.universalPTpi) "Шаг резьбы, TPI" else "Шаг резьбы P, мм")
-                        CalcField(
-                            value = state.universalPText,
-                            onValueChange = { viewModel.setUniversalP(it) },
-                            modifier = Modifier.fillMaxWidth(),
-                            numeric = true
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        ChipGrid(
-                            items = listOf(false to "мм", true to "TPI"),
-                            columns = 2,
-                            label = { it.second },
-                            selected = { state.universalPTpi == it.first },
-                            onSelect = { viewModel.setUniversalPTpi(it.first) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Любой диаметр и шаг: расчёт по формулам (справочный). Для дюймовых резьб можно задать d в дюймах и шаг в TPI.",
-                            color = TextDim, fontSize = 11.sp, lineHeight = 15.sp
-                        )
-                    }
                 }
-                if (state.standard == ThreadStandard.UNIVERSAL && state.result == null) {
-                    Spacer(Modifier.height(10.dp))
-                    SmallNote("Введите корректные d и P (P < d); для дюймовых — d в дюймах и TPI либо всё в мм.", warn = true)
+                } else {
+                    FieldLabel("Тип резьбы")
+                    DropdownField(
+                        options = UniversalThreadType.values().map { it.label },
+                        selected = state.universalType.ordinal,
+                        onSelect = { viewModel.selectUniversalType(UniversalThreadType.values()[it]) }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    FieldLabel("Наружный диаметр d")
+                    CalcField(
+                        value = state.universalDText,
+                        onValueChange = { viewModel.setUniversalD(it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        numeric = true
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ChipGrid(
+                        items = listOf(false to "мм", true to "дюйм"),
+                        columns = 2,
+                        label = { it.second },
+                        selected = { state.universalDInch == it.first },
+                        onSelect = { viewModel.setUniversalDInch(it.first) }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    FieldLabel(if (state.universalPTpi) "Шаг резьбы, TPI" else "Шаг резьбы P, мм")
+                    CalcField(
+                        value = state.universalPText,
+                        onValueChange = { viewModel.setUniversalP(it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        numeric = true
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ChipGrid(
+                        items = listOf(false to "мм", true to "TPI"),
+                        columns = 2,
+                        label = { it.second },
+                        selected = { state.universalPTpi == it.first },
+                        onSelect = { viewModel.setUniversalPTpi(it.first) }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Любой диаметр и шаг: расчёт по формулам (справочный). Для дюймовых резьб можно задать d в дюймах и шаг в TPI.",
+                        color = TextDim, fontSize = 11.sp, lineHeight = 15.sp
+                    )
+                    if (state.result == null) {
+                        Spacer(Modifier.height(10.dp))
+                        SmallNote("Введите корректные d и P (P < d); для дюймовых — d в дюймах и TPI либо всё в мм.", warn = true)
+                    }
                 }
             }
 
@@ -269,11 +296,10 @@ fun ThreadCalcScreen(
                         fontWeight = FontWeight.Bold,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                     )
-                    val badgeText = when (state.standard) {
+                    val badgeText = if (state.mode == ThreadMode.CALCULATOR) "ПО ФОРМУЛАМ" else when (state.standard) {
                         ThreadStandard.TRAPEZOIDAL -> "ТРАПЕЦИЯ"
                         ThreadStandard.CONICAL_K, ThreadStandard.NPT, ThreadStandard.BSPT -> "КОНИЧЕСКАЯ"
                         ThreadStandard.API_DRILL -> "БУРОВАЯ"
-                        ThreadStandard.UNIVERSAL -> "ПО ФОРМУЛАМ"
                         else -> if (r.isCoarse) "КРУПНЫЙ" else "МЕЛКИЙ"
                     }
                     Badge(

@@ -26,10 +26,15 @@ enum class ThreadStandard(val label: String) {
     NPT("NPT — Коническая трубная"),
     BSPT("Rc — Коническая трубная BSPT"),
     API_DRILL("API / З — Буровая замковая"),
-    UNIVERSAL("🧮 По формулам — любой диаметр и шаг"),
+}
+
+enum class ThreadMode(val label: String) {
+    TABLES("📋  Резьбы"),
+    CALCULATOR("🧮  Калькулятор"),
 }
 
 data class ThreadCalcUiState(
+    val mode            : ThreadMode = ThreadMode.TABLES,
     val standard        : ThreadStandard = ThreadStandard.METRIC,
     // Метрическая
     val metricDiams     : List<Double>   = ThreadStandardData.METRIC.keys.toList(),
@@ -89,11 +94,44 @@ class ThreadCalcViewModel @Inject constructor() : ViewModel() {
 
     private fun recalcUniversal() {
         _state.update { s ->
-            s.copy(
+            if (s.mode != ThreadMode.CALCULATOR) s
+            else s.copy(
                 result = universalResult(
                     s.universalType, s.universalDText, s.universalPText, s.universalDInch, s.universalPTpi
                 )
             )
+        }
+    }
+
+    private fun tableResult(s: ThreadCalcUiState): ThreadResult? = when (s.standard) {
+        ThreadStandard.METRIC -> {
+            val d = s.selectedDiam
+            val p = s.selectedPitch
+            if (d != null && p != null) ThreadCalculator.calcMetric(d, p) else null
+        }
+        ThreadStandard.UNC, ThreadStandard.UNF -> s.selectedInch?.let { ThreadCalculator.calcInch(it) }
+        ThreadStandard.BSP -> s.selectedBsp?.let { ThreadCalculator.calcBsp(it) }
+        ThreadStandard.TRAPEZOIDAL -> {
+            val d = s.selectedTrapDiam
+            val p = s.selectedTrapPitch
+            if (d != null && p != null) ThreadCalculator.calcTrap(d, p) else null
+        }
+        ThreadStandard.CONICAL_K -> s.conicalK.firstOrNull { it.label == s.selectedConicalK }?.let { SpecialThreadCalculator.calcConicalK(it) }
+        ThreadStandard.NPT -> s.npt.firstOrNull { it.label == s.selectedNpt }?.let { SpecialThreadCalculator.calcNpt(it) }
+        ThreadStandard.BSPT -> s.bspt.firstOrNull { it.label == s.selectedBspt }?.let { SpecialThreadCalculator.calcBspt(it) }
+        ThreadStandard.API_DRILL -> {
+            val g = s.apiGroups.firstOrNull { it.key == s.selectedApiGroup }
+            val size = g?.sizes?.firstOrNull { it.label == s.selectedApiSize }
+            if (g != null && size != null) SpecialThreadCalculator.calcApi(g, size) else null
+        }
+    }
+
+    fun setMode(mode: ThreadMode) {
+        _state.update { s ->
+            val res = if (mode == ThreadMode.CALCULATOR) {
+                universalResult(s.universalType, s.universalDText, s.universalPText, s.universalDInch, s.universalPTpi)
+            } else tableResult(s)
+            s.copy(mode = mode, result = res)
         }
     }
 
@@ -144,12 +182,6 @@ class ThreadCalcViewModel @Inject constructor() : ViewModel() {
                     result = if (g != null && s != null) SpecialThreadCalculator.calcApi(g, s) else null
                 )
             }
-            ThreadStandard.UNIVERSAL -> base.copy(
-                result = universalResult(
-                    base.universalType, base.universalDText, base.universalPText,
-                    base.universalDInch, base.universalPTpi
-                )
-            )
         }
     }
 
