@@ -14,14 +14,16 @@ android {
         applicationId = "com.metalref.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 41
-        versionName = "4.9"
+        versionCode = 42
+        versionName = "5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
+            isDebuggable = false
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

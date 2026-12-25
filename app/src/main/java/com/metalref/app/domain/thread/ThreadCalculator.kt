@@ -359,6 +359,39 @@ object ThreadCalculator {
 
     private fun fmtP(p: Double): String =
         if (p == p.toLong().toDouble()) p.toLong().toString() else p.toString()
+
+    /** Произвольная резьба (UniversalThreadCalculator) в общем формате ThreadResult. */
+    fun calcUniversal(u: UniversalThreadResult): ThreadResult {
+        val tpi = if (u.type == UniversalThreadType.INCH60 || u.type == UniversalThreadType.PIPE55) {
+            Math.round(25.4 / u.pitch).toInt()
+        } else null
+        return ThreadResult(
+            standard     = u.standard,
+            designation  = u.designation,
+            nomDiam      = roundTo(u.d, 3),
+            pitch        = roundTo(u.pitch, 4),
+            isCoarse     = true,
+            profileH     = roundTo(u.profileH, 4),
+            profileh     = roundTo(u.profileh, 4),
+            d_nom        = roundTo(u.d, 3),
+            d2_bolt      = roundTo(u.d2, 3),
+            d3_bolt      = roundTo(u.d3, 3),
+            D_nut        = roundTo(u.d, 3),
+            D2_nut       = roundTo(u.d2, 3),
+            D1_nut       = roundTo(u.D1, 3),
+            drillHole    = roundTo(u.drillHole, 3),
+            drillViscous = null,
+            rodMin       = null,
+            rodMax       = null,
+            engagementMin = null,
+            engagementMax = null,
+            tpi          = tpi,
+            note         = "Расчёт по формулам для произвольного диаметра и шага (справочный, не табличный стандарт). Угол профиля ${u.angleDeg}°.",
+            area1        = roundTo(u.area1, 1),
+            area2        = roundTo(u.area2, 1),
+            formulas     = u.formulas,
+        )
+    }
 }
 
 /**
@@ -394,4 +427,8 @@ data class ThreadResult(
     val note         : String? = null,
     // Допуски метрической резьбы
     val tolerance    : ThreadCalculator.MetricTolerance? = null,
+    // Площади сечений и формулы (для универсального расчёта)
+    val area1        : Double? = null,
+    val area2        : Double? = null,
+    val formulas     : List<String> = emptyList(),
 )

@@ -1,9 +1,14 @@
 package com.metalref.app.ui.screens.threads
 
 import androidx.lifecycle.ViewModel
+import com.metalref.app.domain.thread.SpecialThreadCalculator
+import com.metalref.app.domain.thread.SpecialThreadData
 import com.metalref.app.domain.thread.ThreadCalculator
 import com.metalref.app.domain.thread.ThreadResult
 import com.metalref.app.domain.thread.ThreadStandardData
+import com.metalref.app.domain.thread.UniversalThreadCalculator
+import com.metalref.app.domain.thread.UniversalThreadResult
+import com.metalref.app.domain.thread.UniversalThreadType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +22,11 @@ enum class ThreadStandard(val label: String) {
     UNF("UNF — Дюймовая мелкая"),
     BSP("G — Трубная цилиндрическая"),
     TRAPEZOIDAL("Tr — Трапецеидальная"),
+    CONICAL_K("МК — Коническая метрическая"),
+    NPT("NPT — Коническая трубная"),
+    BSPT("Rc — Коническая трубная BSPT"),
+    API_DRILL("API / З — Буровая замковая"),
+    UNIVERSAL("🧮 По формулам — любой диаметр и шаг"),
 }
 
 data class ThreadCalcUiState(
@@ -38,6 +48,23 @@ data class ThreadCalcUiState(
     val selectedTrapDiam: Double?        = null,
     val trapPitches     : List<Double>   = emptyList(),
     val selectedTrapPitch: Double?       = null,
+    // Конические K / NPT / BSPT
+    val conicalK        : List<SpecialThreadData.ConicalSize> = SpecialThreadData.CONICAL_K,
+    val npt             : List<SpecialThreadData.ConicalSize> = SpecialThreadData.NPT,
+    val bspt            : List<SpecialThreadData.ConicalSize> = SpecialThreadData.BSPT,
+    val selectedConicalK: String?        = null,
+    val selectedNpt     : String?        = null,
+    val selectedBspt    : String?        = null,
+    // Буровые / замковые API
+    val apiGroups       : List<SpecialThreadData.ApiGroup> = SpecialThreadData.API_GROUPS,
+    val selectedApiGroup: String?        = null,
+    val selectedApiSize : String?        = null,
+    // Универсальный расчёт по формулам
+    val universalType   : UniversalThreadType = UniversalThreadType.METRIC60,
+    val universalDText  : String         = "10",
+    val universalPText  : String         = "1.5",
+    val universalDInch  : Boolean        = false,
+    val universalPTpi   : Boolean        = false,
     // Результат
     val result          : ThreadResult?  = ThreadStandardData.METRIC[10.0]?.coarse?.let { ThreadCalculator.calcMetric(10.0, it) },
 )
@@ -47,6 +74,28 @@ class ThreadCalcViewModel @Inject constructor() : ViewModel() {
 
     private val _state = MutableStateFlow(ThreadCalcUiState())
     val state: StateFlow<ThreadCalcUiState> = _state.asStateFlow()
+
+    private fun universalResult(
+        type: UniversalThreadType, dText: String, pText: String, dInch: Boolean, pTpi: Boolean,
+    ): ThreadResult? {
+        val dRaw = dText.trim().replace(',', '.').toDoubleOrNull() ?: return null
+        val pRaw = pText.trim().replace(',', '.').toDoubleOrNull() ?: return null
+        if (dRaw <= 0.0 || pRaw <= 0.0) return null
+        val dMm = if (dInch) dRaw * 25.4 else dRaw
+        val pMm = if (pTpi) 25.4 / pRaw else pRaw
+        val u: UniversalThreadResult = UniversalThreadCalculator.calculate(type, dMm, pMm) ?: return null
+        return ThreadCalculator.calcUniversal(u)
+    }
+
+    private fun recalcUniversal() {
+        _state.update { s ->
+            s.copy(
+                result = universalResult(
+                    s.universalType, s.universalDText, s.universalPText, s.universalDInch, s.universalPTpi
+                )
+            )
+        }
+    }
 
     fun selectStandard(std: ThreadStandard) {
         val base = ThreadCalcUiState(standard = std)
@@ -78,6 +127,29 @@ class ThreadCalcViewModel @Inject constructor() : ViewModel() {
                     result = if (d != null && p != null) ThreadCalculator.calcTrap(d, p) else null
                 )
             }
+            ThreadStandard.CONICAL_K -> base.conicalK.firstOrNull().let { s ->
+                base.copy(selectedConicalK = s?.label, result = s?.let { SpecialThreadCalculator.calcConicalK(it) })
+            }
+            ThreadStandard.NPT -> base.npt.firstOrNull().let { s ->
+                base.copy(selectedNpt = s?.label, result = s?.let { SpecialThreadCalculator.calcNpt(it) })
+            }
+            ThreadStandard.BSPT -> base.bspt.firstOrNull().let { s ->
+                base.copy(selectedBspt = s?.label, result = s?.let { SpecialThreadCalculator.calcBspt(it) })
+            }
+            ThreadStandard.API_DRILL -> {
+                val g = base.apiGroups.firstOrNull()
+                val s = g?.sizes?.firstOrNull()
+                base.copy(
+                    selectedApiGroup = g?.key, selectedApiSize = s?.label,
+                    result = if (g != null && s != null) SpecialThreadCalculator.calcApi(g, s) else null
+                )
+            }
+            ThreadStandard.UNIVERSAL -> base.copy(
+                result = universalResult(
+                    base.universalType, base.universalDText, base.universalPText,
+                    base.universalDInch, base.universalPTpi
+                )
+            )
         }
     }
 
@@ -114,6 +186,65 @@ class ThreadCalcViewModel @Inject constructor() : ViewModel() {
 
     fun selectBspThread(t: ThreadStandardData.PipeThread) {
         _state.update { it.copy(selectedBsp = t, result = ThreadCalculator.calcBsp(t)) }
+    }
+
+    fun selectConicalK(label: String) {
+        val s = _state.value.conicalK.firstOrNull { it.label == label } ?: return
+        _state.update { it.copy(selectedConicalK = label, result = SpecialThreadCalculator.calcConicalK(s)) }
+    }
+
+    fun selectNpt(label: String) {
+        val s = _state.value.npt.firstOrNull { it.label == label } ?: return
+        _state.update { it.copy(selectedNpt = label, result = SpecialThreadCalculator.calcNpt(s)) }
+    }
+
+    fun selectBspt(label: String) {
+        val s = _state.value.bspt.firstOrNull { it.label == label } ?: return
+        _state.update { it.copy(selectedBspt = label, result = SpecialThreadCalculator.calcBspt(s)) }
+    }
+
+    fun selectApiGroup(key: String) {
+        val g = _state.value.apiGroups.firstOrNull { it.key == key } ?: return
+        val s = g.sizes.firstOrNull()
+        _state.update {
+            it.copy(
+                selectedApiGroup = key,
+                selectedApiSize = s?.label,
+                result = if (s != null) SpecialThreadCalculator.calcApi(g, s) else null
+            )
+        }
+    }
+
+    fun selectApiSize(label: String) {
+        val s = _state.value
+        val g = s.apiGroups.firstOrNull { it.key == s.selectedApiGroup } ?: return
+        val size = g.sizes.firstOrNull { it.label == label } ?: return
+        _state.update { it.copy(selectedApiSize = label, result = SpecialThreadCalculator.calcApi(g, size)) }
+    }
+
+    fun selectUniversalType(t: UniversalThreadType) {
+        _state.update { it.copy(universalType = t) }
+        recalcUniversal()
+    }
+
+    fun setUniversalD(text: String) {
+        _state.update { it.copy(universalDText = text) }
+        recalcUniversal()
+    }
+
+    fun setUniversalP(text: String) {
+        _state.update { it.copy(universalPText = text) }
+        recalcUniversal()
+    }
+
+    fun setUniversalDInch(v: Boolean) {
+        _state.update { it.copy(universalDInch = v) }
+        recalcUniversal()
+    }
+
+    fun setUniversalPTpi(v: Boolean) {
+        _state.update { it.copy(universalPTpi = v) }
+        recalcUniversal()
     }
 
     private fun calcMetric(d: Double, p: Double) {

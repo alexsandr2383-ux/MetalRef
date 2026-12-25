@@ -1162,7 +1162,7 @@ function updateHdrHeight() {
 }
 function liteInit(calls) {
   try { showMainTab('ref'); } catch(e) { console.error(e); }
-  (calls || []).forEach(fn => { try { if (typeof fn === 'function') fn(); } catch(e) { console.error(e); } });
+  (calls || []).forEach(name => { try { const fn = (typeof name === 'function') ? name : window[name]; if (typeof fn === 'function') fn(); } catch(e) { console.error(e); } });
   updateHdrHeight();
 }
 window.addEventListener('resize', updateHdrHeight);
