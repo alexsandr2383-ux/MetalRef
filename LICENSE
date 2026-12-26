@@ -1,9 +1,33 @@
 Copyright (c) 2026 Александр Михайлович Скляров (Alexander M. Sklyarov)
 Все права защищены / All rights reserved.
 
-Исходный код, Android-приложение MetalRef, HTML-версии калькуляторов и справочные
-материалы созданы Александром Михайловичем Скляровым.
+Исходный код, Android-приложение MetalRef, HTML-версии калькуляторов, дизайн,
+иконка/логотип и справочные материалы (кроме перечисленного ниже) созданы
+Александром Михайловичем Скляровым.
 
 При цитировании, распространении или использовании материалов ссылка на автора
 обязательна. Коммерческое использование и публикация изменённых версий допускаются
 только с письменного согласия автора.
+
+ИСКЛЮЧЕНИЕ — сторонние фотографии (распространяются на условиях CC BY-SA):
+1. app/src/main/res/drawable-nodpi/photo_inserts_cateb.jpg
+   «Tungsten carbide inserts» by Mauro Cateb, Wikimedia Commons,
+   CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/),
+   источник: https://commons.wikimedia.org/wiki/File:Tungsten_carbide_inserts.jpg
+   Изменение: уменьшено до 760 px по ширине, пересжато в JPEG.
+2. app/src/main/res/drawable-nodpi/photo_inserts_sevela.jpg
+   «Cutting inserts (4)» by Sevela.p, Wikimedia Commons,
+   CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/),
+   источник: https://commons.wikimedia.org/wiki/File:Cutting_inserts_(4).jpg
+   Изменение: уменьшено до 760 px по ширине, пересжато в JPEG.
+
+Эти два изображения не являются собственностью автора MetalRef и не подпадают под
+режим «все права защищены»; они используются с указанием автора, лицензии и источника
+(в приложении — на карточках справочника, в репозитории — в AUTHORS.md и LICENSE).
+
+Товарные знаки и обозначения производителей (Sandvik Coromant, Kennametal, Iscar,
+Seco, Walter, Mitsubishi Carbide, Korloy, TaeguTec и др.), а также обозначения
+пластин и стандартов (ISO, ГОСТ, ASME и т.п.) упомянуты исключительно справочно;
+права на них принадлежат соответствующим правообладателям. Приложение не является
+официальным продуктом этих компаний и не использует их логотипы или каталожные
+изображения.

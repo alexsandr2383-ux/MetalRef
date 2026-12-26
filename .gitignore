@@ -28,3 +28,9 @@ local.properties
 # Icon drafts / legacy data
 /icon_concepts/
 html_data.js
+
+# RuStore release signing (do not commit)
+/keystore/
+*.jks
+*.keystore
+keystore.properties
