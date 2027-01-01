@@ -151,6 +151,12 @@ class GrindingCalculatorTest {
         assertTrue(t.warnings.any { it.severe && it.message.contains("изношен") })
     }
 
+    @Test fun presets_threeProfiles() {
+        val list = GrindingCalculator.presetProfiles()
+        assertEquals(3, list.size)
+        assertEquals(listOf("3Г71", "3Л722", "Свой станок"), list.map { it.name })
+    }
+
     @Test fun profileValidation() {
         assertTrue(GrindingCalculator.validateProfile(g371).isEmpty())
         assertTrue(GrindingCalculator.validateProfile(g371.copy(name = " ")).isNotEmpty())

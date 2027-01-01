@@ -83,7 +83,7 @@ private val ALL_ITEMS = listOf(
     MenuItem("Вес проката", "Профили", Icons.Default.Scale, Screen.Weight.route, Color(0xFFD4A020)),
     MenuItem("Марки сталей", "ГОСТ ↔ DIN ↔ AISI", Icons.Default.Inventory, Screen.Steels.route, SteelBlue),
     MenuItem("Конвертер", "Единицы", Icons.Default.SwapHoriz, Screen.Converter.route, Color(0xFF60A040)),
-    MenuItem("Шлифование", "Скорость круга и ЧП", Icons.Default.Build, Screen.Grinding.route, Color(0xFFCE7A30)),
+    MenuItem("Шлифование", "Круг и частота ЧП", GrindingIcon, Screen.Grinding.route, Color(0xFFCE7A30)),
     MenuItem("Избранное", "Сохранённое", Icons.Default.Star, Screen.Favorites.route, Color(0xFFCC2000)),
     MenuItem("Связь и отзывы", "Группа MAX", Icons.Default.Email, Screen.Feedback.route, Color(0xFF58AEE8)),
     MenuItem("Поиск", "По всему справочнику", Icons.Default.Search, Screen.Search.route, Color(0xFF58AEE8))

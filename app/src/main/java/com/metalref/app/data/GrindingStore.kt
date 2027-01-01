@@ -7,77 +7,39 @@ import com.metalref.app.domain.grinding.GrindingProfile
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Локальные данные калькулятора шлифования: профили станков и последние введённые значения. */
+/** Локальное хранение 3 профилей калькулятора шлифования (интернет не требуется). */
 object GrindingStore {
 
-    private const val PREFS = "metalref_grinding"
-
-    data class Inputs(
-        val selectedId: String,
-        val mode: String = "FREQ",
-        val freqInput: String = "FREQ",
-        val diameterText: String = "",
-        val frequencyText: String = "50",
-        val motorRpmText: String = "",
-        val targetSpeedText: String = "",
-        val stepText: String = "10",
-        val measuredRpmText: String = "",
-    )
+    private const val PREFS = "metalref_grinding_v3"
+    private const val KEY_PROFILES = "profiles"
+    private const val KEY_SELECTED = "selected_id"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun loadProfiles(ctx: Context): List<GrindingProfile> {
-        val raw = prefs(ctx).getString("profiles", null)
-        if (raw.isNullOrBlank()) return GrindingCalculator.presetProfiles()
+        val presets = GrindingCalculator.presetProfiles()
+        val raw = prefs(ctx).getString(KEY_PROFILES, null)
+        if (raw.isNullOrBlank()) return presets
         val decoded = try {
             decodeProfiles(raw)
         } catch (e: Exception) {
             emptyList()
         }
-        if (decoded.isEmpty()) return GrindingCalculator.presetProfiles()
-        // Встроенные пресеты всегда должны присутствовать
-        val out = decoded.toMutableList()
-        GrindingCalculator.presetProfiles().forEachIndexed { index, preset ->
-            if (out.none { it.id == preset.id }) out.add(index.coerceAtMost(out.size), preset)
-        }
-        return out
+        // Ровно 3 профиля: встроенные 3Г71, 3Л722 и «Свой станок» с сохранёнными правками
+        return presets.map { preset -> decoded.firstOrNull { it.id == preset.id } ?: preset }
     }
 
     fun saveProfiles(ctx: Context, profiles: List<GrindingProfile>) {
-        prefs(ctx).edit().putString("profiles", encodeProfiles(profiles)).apply()
+        prefs(ctx).edit().putString(KEY_PROFILES, encodeProfiles(profiles)).apply()
     }
 
-    fun loadInputs(ctx: Context, profiles: List<GrindingProfile>): Inputs {
-        val p = prefs(ctx)
-        val defaultProfile = profiles.firstOrNull()
-        val savedId = p.getString("selected_id", null)
-        val selectedId = if (profiles.any { it.id == savedId }) savedId!! else defaultProfile?.id ?: ""
-        val profile = profiles.firstOrNull { it.id == selectedId } ?: defaultProfile
-        return Inputs(
-            selectedId = selectedId,
-            mode = p.getString("mode", "FREQ") ?: "FREQ",
-            freqInput = p.getString("freq_input", "FREQ") ?: "FREQ",
-            diameterText = p.getString("diameter_text", null) ?: shortNum(profile?.wheelCurrentMm ?: 250.0),
-            frequencyText = p.getString("frequency_text", "50") ?: "50",
-            motorRpmText = p.getString("motor_rpm_text", null) ?: shortNum(profile?.motorRatedRpm ?: 2860.0),
-            targetSpeedText = p.getString("target_speed_text", null) ?: shortNum(profile?.targetSpeedMs ?: 35.0),
-            stepText = p.getString("step_text", "10") ?: "10",
-            measuredRpmText = p.getString("measured_rpm_text", "") ?: "",
-        )
+    fun loadSelectedId(ctx: Context, profiles: List<GrindingProfile>): String {
+        val saved = prefs(ctx).getString(KEY_SELECTED, null)
+        return if (profiles.any { it.id == saved }) saved!! else profiles.first().id
     }
 
-    fun saveInputs(ctx: Context, i: Inputs) {
-        prefs(ctx).edit()
-            .putString("selected_id", i.selectedId)
-            .putString("mode", i.mode)
-            .putString("freq_input", i.freqInput)
-            .putString("diameter_text", i.diameterText)
-            .putString("frequency_text", i.frequencyText)
-            .putString("motor_rpm_text", i.motorRpmText)
-            .putString("target_speed_text", i.targetSpeedText)
-            .putString("step_text", i.stepText)
-            .putString("measured_rpm_text", i.measuredRpmText)
-            .apply()
+    fun saveSelectedId(ctx: Context, id: String) {
+        prefs(ctx).edit().putString(KEY_SELECTED, id).apply()
     }
 
     fun encodeProfiles(profiles: List<GrindingProfile>): String {
@@ -156,10 +118,5 @@ object GrindingStore {
         if (!has(key) || isNull(key)) return def
         val v = optDouble(key, def)
         return if (v.isFinite()) v else def
-    }
-
-    private fun shortNum(v: Double): String {
-        if (v == v.toLong().toDouble()) return v.toLong().toString()
-        return java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
     }
 }

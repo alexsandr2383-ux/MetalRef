@@ -81,15 +81,6 @@ object GrindingCalculator {
             maxVfdFreqHz = 50.0, maxSpindleRpm = 2680.0,
         ),
         GrindingProfile(
-            id = "preset_3g71m",
-            name = "3Г71М",
-            wheelNewMm = 250.0, wheelCurrentMm = 250.0, wheelMinMm = 150.0,
-            wheelMarkSpeedMs = 35.0, maxWheelSpeedMs = 35.0, targetSpeedMs = 35.0,
-            driveMode = GrindingDriveMode.RATIO, ratio = 0.937,
-            polePairs = 1, motorRatedRpm = 2860.0, ratedFreqHz = 50.0,
-            maxVfdFreqHz = 50.0, maxSpindleRpm = 2680.0,
-        ),
-        GrindingProfile(
             id = "preset_3l722",
             name = "3Л722",
             wheelNewMm = 450.0, wheelCurrentMm = 450.0, wheelMinMm = 300.0,
@@ -100,12 +91,12 @@ object GrindingCalculator {
         ),
         GrindingProfile(
             id = "preset_custom",
-            name = "Произвольный станок",
+            name = "Свой станок",
             wheelNewMm = 250.0, wheelCurrentMm = 250.0, wheelMinMm = 150.0,
             wheelMarkSpeedMs = 35.0, maxWheelSpeedMs = 35.0, targetSpeedMs = 35.0,
             driveMode = GrindingDriveMode.RATIO, ratio = 1.0,
-            polePairs = 1, motorRatedRpm = 2860.0, ratedFreqHz = 50.0,
-            maxVfdFreqHz = 50.0, maxSpindleRpm = 2860.0,
+            polePairs = 2, motorRatedRpm = 1450.0, ratedFreqHz = 50.0,
+            maxVfdFreqHz = 50.0, maxSpindleRpm = 1500.0,
         ),
     )
 
