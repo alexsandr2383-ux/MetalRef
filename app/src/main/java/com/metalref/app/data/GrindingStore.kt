@@ -13,6 +13,19 @@ object GrindingStore {
     private const val PREFS = "metalref_grinding_v3"
     private const val KEY_PROFILES = "profiles"
     private const val KEY_SELECTED = "selected_id"
+    private const val KEY_PARAMS_OPEN = "ui_params_open"
+    private const val KEY_REF_OPEN = "ui_ref_open"
+    private const val KEY_TABLE_OPEN = "ui_table_open"
+    private const val KEY_REF_TAB = "ui_ref_tab"
+
+    private val REF_TABS = setOf("stage", "wheels", "mark", "notes")
+
+    data class UiState(
+        val paramsExpanded: Boolean = false,
+        val refExpanded: Boolean = false,
+        val tableExpanded: Boolean = false,
+        val refTab: String = "stage",
+    )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -40,6 +53,26 @@ object GrindingStore {
 
     fun saveSelectedId(ctx: Context, id: String) {
         prefs(ctx).edit().putString(KEY_SELECTED, id).apply()
+    }
+
+    fun loadUi(ctx: Context): UiState {
+        val p = prefs(ctx)
+        val tab = p.getString(KEY_REF_TAB, "stage") ?: "stage"
+        return UiState(
+            paramsExpanded = p.getBoolean(KEY_PARAMS_OPEN, false),
+            refExpanded = p.getBoolean(KEY_REF_OPEN, false),
+            tableExpanded = p.getBoolean(KEY_TABLE_OPEN, false),
+            refTab = if (tab in REF_TABS) tab else "stage",
+        )
+    }
+
+    fun saveUi(ctx: Context, ui: UiState) {
+        prefs(ctx).edit()
+            .putBoolean(KEY_PARAMS_OPEN, ui.paramsExpanded)
+            .putBoolean(KEY_REF_OPEN, ui.refExpanded)
+            .putBoolean(KEY_TABLE_OPEN, ui.tableExpanded)
+            .putString(KEY_REF_TAB, ui.refTab)
+            .apply()
     }
 
     fun encodeProfiles(profiles: List<GrindingProfile>): String {

@@ -28,7 +28,6 @@ import com.metalref.app.ui.components.CalcField
 import com.metalref.app.ui.components.ChipGrid
 import com.metalref.app.ui.components.FieldLabel
 import com.metalref.app.ui.components.MetalHeader
-import com.metalref.app.ui.components.SectionCard
 import com.metalref.app.ui.components.SmallNote
 import com.metalref.app.ui.theme.BgCardAlt
 import com.metalref.app.ui.theme.BgDeep
@@ -75,7 +74,11 @@ fun GrindingScreen(onBack: () -> Unit) {
 
     var profiles by remember { mutableStateOf(initialProfiles) }
     var selectedId by rememberSaveable { mutableStateOf(initialProfile.id) }
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    val initialUi = remember { GrindingStore.loadUi(ctx) }
+    var paramsExpanded by rememberSaveable { mutableStateOf(initialUi.paramsExpanded) }
+    var refExpanded by rememberSaveable { mutableStateOf(initialUi.refExpanded) }
+    var tableExpanded by rememberSaveable { mutableStateOf(initialUi.tableExpanded) }
+    var refTab by rememberSaveable { mutableStateOf(initialUi.refTab) }
     var iText by rememberSaveable { mutableStateOf(numStr(initialProfile.ratio)) }
     var rpmText by rememberSaveable { mutableStateOf(numStr(initialProfile.motorRatedRpm)) }
     var dText by rememberSaveable { mutableStateOf(numStr(initialProfile.wheelNewMm)) }
@@ -84,6 +87,17 @@ fun GrindingScreen(onBack: () -> Unit) {
 
     LaunchedEffect(profiles) { GrindingStore.saveProfiles(ctx, profiles) }
     LaunchedEffect(selectedId) { GrindingStore.saveSelectedId(ctx, selectedId) }
+    LaunchedEffect(paramsExpanded, refExpanded, tableExpanded, refTab) {
+        GrindingStore.saveUi(
+            ctx,
+            GrindingStore.UiState(
+                paramsExpanded = paramsExpanded,
+                refExpanded = refExpanded,
+                tableExpanded = tableExpanded,
+                refTab = refTab,
+            )
+        )
+    }
 
     fun selectProfile(p: GrindingProfile) {
         selectedId = p.id
@@ -143,7 +157,7 @@ fun GrindingScreen(onBack: () -> Unit) {
                     .border(1.dp, GoldDark, RoundedCornerShape(10.dp))
             ) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                    Modifier.fillMaxWidth().clickable { paramsExpanded = !paramsExpanded }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -152,7 +166,7 @@ fun GrindingScreen(onBack: () -> Unit) {
                             "ПАРАМЕТРЫ СТАНКА",
                             color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.sp
                         )
-                        if (!expanded) {
+                        if (!paramsExpanded) {
                             Text(
                                 "i = ${iText.ifBlank { "—" }} · ${rpmText.ifBlank { "—" }} об/мин · D ${dText.ifBlank { "—" }} мм",
                                 color = TextSecond, fontSize = 11.sp, lineHeight = 15.sp
@@ -160,11 +174,11 @@ fun GrindingScreen(onBack: () -> Unit) {
                         }
                     }
                     Text(
-                        if (expanded) "▴" else "▾",
+                        if (paramsExpanded) "▴" else "▾",
                         color = GoldBright, fontSize = 20.sp, fontWeight = FontWeight.Bold
                     )
                 }
-                if (expanded) {
+                if (paramsExpanded) {
                     HorizontalDivider(color = GoldDark)
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column {
@@ -234,10 +248,22 @@ fun GrindingScreen(onBack: () -> Unit) {
                 }
             }
 
+            GrindingReferencePanel(
+                expanded = refExpanded,
+                onToggle = { refExpanded = !refExpanded },
+                tab = refTab,
+                onTabChange = { refTab = it }
+            )
+
             if (!ready) {
                 SmallNote("Введите передаточное число i, обороты двигателя и диаметр камня (числа больше 0).", warn = true)
             } else if (wear != null) {
-                SectionCard("ЧАСТОТА ЧП И ДИАМЕТР КРУГА") {
+                GrindingCollapsibleCard(
+                    title = "ЧАСТОТА ЧП И ДИАМЕТР КРУГА",
+                    subtitle = "Таблица: диаметр круга, обороты и частота ЧП",
+                    expanded = tableExpanded,
+                    onToggle = { tableExpanded = !tableExpanded }
+                ) {
                     val summary = outline50
                     if (summary?.speedMs != null && summary.spindleRpm != null) {
                         Column(
@@ -279,13 +305,12 @@ fun GrindingScreen(onBack: () -> Unit) {
                             "Последний столбец — фактическая скорость при 50 Гц.",
                         color = TextDim, fontSize = 11.sp, lineHeight = 15.sp
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "v = π·D·n_шп / 60000 · n_шп = n_дв · i · f = 60·(n_дв + Δn)/p · Δn = 60·50/p − n_ном",
+                        color = TextDim, fontSize = 10.sp, lineHeight = 14.sp
+                    )
                 }
-
-                Text(
-                    "v = π·D·n_шп / 60000 · n_шп = n_дв · i · f = 60·(n_дв + Δn)/p · Δn = 60·50/p − n_ном",
-                    color = TextDim, fontSize = 10.sp, lineHeight = 14.sp,
-                    modifier = Modifier.padding(horizontal = 2.dp)
-                )
             }
             Spacer(Modifier.height(4.dp))
         }

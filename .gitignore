@@ -35,3 +35,4 @@ html_data.js
 *.keystore
 keystore.properties
 /MetalRef_release_key_backup/
+/docs/preview/
