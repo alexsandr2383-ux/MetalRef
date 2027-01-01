@@ -34,3 +34,4 @@ html_data.js
 *.jks
 *.keystore
 keystore.properties
+/MetalRef_release_key_backup/

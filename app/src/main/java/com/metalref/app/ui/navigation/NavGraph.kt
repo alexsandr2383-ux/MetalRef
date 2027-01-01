@@ -12,6 +12,7 @@ import com.metalref.app.ui.screens.converter.ConverterScreen
 import com.metalref.app.ui.screens.cutting.CuttingScreen
 import com.metalref.app.ui.screens.favorites.FavoritesScreen
 import com.metalref.app.ui.screens.feedback.FeedbackScreen
+import com.metalref.app.ui.screens.grinding.GrindingScreen
 import com.metalref.app.ui.screens.home.HomeScreen
 import com.metalref.app.ui.screens.inserts.InsertsScreen
 import com.metalref.app.ui.screens.search.SearchScreen
@@ -58,6 +59,7 @@ fun NavGraph(navController: NavHostController) {
         composable(Screen.Weight.route)     { WeightScreen(navController) }
         composable(Screen.Steels.route)     { SteelsScreen(navController) }
         composable(Screen.Converter.route)  { ConverterScreen(navController) }
+        composable(Screen.Grinding.route)   { GrindingScreen(onBack = { navController.popBackStack() }) }
         composable(Screen.Favorites.route)  { FavoritesScreen(navController) }
         composable(Screen.Feedback.route)   { FeedbackScreen(navController) }
         composable(Screen.Search.route)     { SearchScreen(navController) }

@@ -10,6 +10,7 @@ sealed class Screen(val route: String) {
     object Weight     : Screen("weight")
     object Steels     : Screen("steels")
     object Converter  : Screen("converter")
+    object Grinding   : Screen("grinding")
     object Favorites  : Screen("favorites")
     object Feedback   : Screen("feedback")
     object Search     : Screen("search")
