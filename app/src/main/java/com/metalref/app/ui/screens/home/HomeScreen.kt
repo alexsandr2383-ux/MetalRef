@@ -94,6 +94,8 @@ private sealed class HomeCell {
     data class Folder(val id: String, val name: String, val routes: List<String>) : HomeCell()
 }
 
+private data class HiddenTab(val item: MenuItem, val folderName: String?)
+
 /** Акцентный цвет иконки следует текущей теме для разделов с тематическим акцентом. */
 private val MenuItem.accentColor: Color
     @Composable get() = when (route) {
@@ -167,31 +169,47 @@ fun HomeScreen(navController: NavController) {
     val iconScale = AppSettings.iconScale
     val textScale = AppSettings.textScale
     val prefs: SharedPreferences = remember { ctx.getSharedPreferences("metalref_home", Context.MODE_PRIVATE) }
-    var slots by remember {
-        mutableStateOf(
-            decodeSlots(prefs.getString("layout_v2", null)).let { loaded ->
-                val list = loaded.toMutableList()
-                val present = mutableSetOf<String>()
-                list.forEach { c ->
-                    when (c) {
-                        is HomeCell.App -> present.add(c.item.route)
-                        is HomeCell.Folder -> present.addAll(c.routes)
-                        null -> {}
-                    }
+    val initialSlots = remember {
+        val savedLayout = prefs.getString("layout_v2", null)
+        val decoded = if (savedLayout.isNullOrBlank()) defaultSlots() else decodeSlots(savedLayout)
+        val list = decoded.toMutableList()
+        // Один раздел может находиться только в одном месте: убираем дубли
+        val seen = mutableSetOf<String>()
+        for (i in list.indices) {
+            when (val c = list[i]) {
+                is HomeCell.App -> if (!seen.add(c.item.route)) list[i] = null
+                is HomeCell.Folder -> {
+                    val kept = c.routes.filter { route -> itemByRoute(route) != null && seen.add(route) }
+                    if (kept.size != c.routes.size) list[i] = c.copy(routes = kept)
                 }
-                ALL_ITEMS.forEach { item ->
-                    if (item.route !in present) {
-                        val i = list.indexOfFirst { it == null }
-                        if (i >= 0) list[i] = HomeCell.App(item) else {
-                            list.add(HomeCell.App(item))
-                            while (list.size % 3 != 0) list.add(null)
-                        }
-                    }
-                }
-                while (list.size % 3 != 0) list.add(null)
-                list.toList()
+                null -> {}
             }
-        )
+        }
+        // Новые разделы после обновления приложения добавляем один раз;
+        // намеренно скрытые и лежащие в папках разделы не трогаем.
+        val known = prefs.getStringSet("known_routes", null)
+        val routesToAdd = when {
+            savedLayout.isNullOrBlank() -> ALL_ITEMS.map { it.route }.filter { it !in seen }
+            known == null -> emptyList()
+            else -> ALL_ITEMS.map { it.route }.filter { it !in known && it !in seen }
+        }
+        routesToAdd.forEach { route ->
+            val item = itemByRoute(route) ?: return@forEach
+            val empty = list.indexOfFirst { it == null }
+            if (empty >= 0) list[empty] = HomeCell.App(item) else {
+                list.add(HomeCell.App(item))
+                while (list.size % 3 != 0) list.add(null)
+            }
+        }
+        while (list.size % 3 != 0) list.add(null)
+        list.toList()
+    }
+    var slots by remember { mutableStateOf(initialSlots) }
+    LaunchedEffect(Unit) {
+        prefs.edit()
+            .putString("layout_v2", encodeSlots(initialSlots))
+            .putStringSet("known_routes", ALL_ITEMS.map { it.route }.toSet())
+            .apply()
     }
 
     fun updateSlots(newSlots: List<HomeCell?>) {
@@ -211,6 +229,10 @@ fun HomeScreen(navController: NavController) {
     var dragSourceSlot by remember { mutableIntStateOf(-1) }
     var dragPos by remember { mutableStateOf(Offset.Zero) }
     var targetSlot by remember { mutableStateOf<Int?>(null) }
+    var dragOverZone by remember { mutableStateOf(false) }
+    val dropZonePos = remember { mutableStateOf(Offset.Zero) }
+    val dropZoneSize = remember { mutableStateOf(IntSize.Zero) }
+    val homeHaptic = LocalHapticFeedback.current
     var folderDragRoute by remember { mutableStateOf<String?>(null) }
     var folderDragPos by remember { mutableStateOf(Offset.Zero) }
     var folderTargetIdx by remember { mutableStateOf<Int?>(null) }
@@ -262,6 +284,10 @@ fun HomeScreen(navController: NavController) {
             }
             src is HomeCell.Folder && tgt is HomeCell.Folder -> {
                 if (src.id == tgt.id) return
+                if (src.routes.isEmpty() || tgt.routes.isEmpty()) {
+                    message = "Пустая папка не объединяется — перетащите её на свободное место"
+                    return
+                }
                 val mergedName = if (tgt.name.startsWith("Группа ") && !src.name.startsWith("Группа ")) src.name else tgt.name
                 list[srcIdx] = null
                 list[tgtIdx] = tgt.copy(name = mergedName, routes = (tgt.routes + src.routes).distinct())
@@ -313,6 +339,17 @@ fun HomeScreen(navController: NavController) {
         message = "Папка переименована: «$nn»"
     }
 
+    fun deleteEmptyFolder(folderId: String) {
+        val list = slots.toMutableList()
+        val fi = list.indexOfFirst { it is HomeCell.Folder && it.id == folderId }
+        if (fi < 0) return
+        val folder = list[fi] as HomeCell.Folder
+        if (folder.routes.isNotEmpty()) return
+        list[fi] = null
+        updateSlots(list)
+        message = "Папка «${folder.name}» удалена"
+    }
+
     fun dissolveFolder(folderId: String) {
         val list = slots.toMutableList()
         val fi = list.indexOfFirst { it is HomeCell.Folder && it.id == folderId }
@@ -330,7 +367,7 @@ fun HomeScreen(navController: NavController) {
         }
         updateSlots(list)
         openFolderId = null
-        message = "Папка «${folder.name}» разгруппирована"
+        message = if (folder.routes.isEmpty()) "Папка «${folder.name}» удалена" else "Папка «${folder.name}» разгруппирована"
     }
 
     fun reorderFolder(folderId: String, newRoutes: List<String>) {
@@ -342,6 +379,26 @@ fun HomeScreen(navController: NavController) {
         updateSlots(list)
     }
 
+    fun restoreHiddenRoute(route: String) {
+        val item = itemByRoute(route) ?: return
+        val list = slots.toMutableList()
+        for (i in list.indices) {
+            val c = list[i]
+            if (c is HomeCell.Folder && route in c.routes) {
+                list[i] = c.copy(routes = c.routes - route)
+            }
+        }
+        if (list.none { it is HomeCell.App && it.item.route == route }) {
+            val empty = list.indexOfFirst { it == null }
+            if (empty >= 0) list[empty] = HomeCell.App(item) else {
+                list.add(HomeCell.App(item))
+                while (list.size % 3 != 0) list.add(null)
+            }
+        }
+        updateSlots(list)
+        message = "«${item.title}» возвращено на главный экран"
+    }
+
     fun dropHint(d: HomeCell, t: HomeCell?): String = when {
         t == null -> {
             if (d is HomeCell.Folder) "Переместить папку «${d.name}» на свободное место"
@@ -351,9 +408,12 @@ fun HomeScreen(navController: NavController) {
             if (d.item.route == t.item.route) "Вернуть на место"
             else "Отпустите — создать группу с «${t.item.title}»"
         d is HomeCell.App && t is HomeCell.Folder -> "Отпустите — добавить «${d.item.title}» в папку «${t.name}»"
-        d is HomeCell.Folder && t is HomeCell.App -> "Отпустите — объединить «${d.name}» с «${t.item.title}»"
-        d is HomeCell.Folder && t is HomeCell.Folder ->
-            if (d.id == t.id) "Вернуть на место" else "Отпустите — объединить папки «${d.name}» и «${t.name}»"
+        d is HomeCell.Folder && t is HomeCell.App -> "Отпустите — добавить «${t.item.title}» в папку «${d.name}»"
+        d is HomeCell.Folder && t is HomeCell.Folder -> when {
+            d.id == t.id -> "Вернуть на место"
+            d.routes.isEmpty() || t.routes.isEmpty() -> "Пустая папка не объединяется"
+            else -> "Отпустите — объединить папки «${d.name}» и «${t.name}»"
+        }
         else -> ""
     }
 
@@ -363,6 +423,26 @@ fun HomeScreen(navController: NavController) {
 
     val density = LocalDensity.current
     val ghostHalfPx = with(density) { 28.dp.toPx() }
+
+    fun isOverDropZone(pos: Offset): Boolean {
+        if (dragCell !is HomeCell.Folder) return false
+        val size = dropZoneSize.value
+        if (size == IntSize.Zero) return false
+        val global = pos + homeOrigin.value
+        val z = dropZonePos.value
+        val pad = with(density) { 8.dp.toPx() }
+        return global.x >= z.x - pad && global.x <= z.x + size.width + pad &&
+            global.y >= z.y - pad && global.y <= z.y + size.height + pad
+    }
+
+    val hiddenTabs = ALL_ITEMS.mapNotNull { item ->
+        if (slots.any { it is HomeCell.App && it.item.route == item.route }) null
+        else {
+            val folderName = slots.filterIsInstance<HomeCell.Folder>()
+                .firstOrNull { item.route in it.routes }?.name
+            HiddenTab(item, folderName)
+        }
+    }
 
     Box(
         Modifier
@@ -618,10 +698,12 @@ fun HomeScreen(navController: NavController) {
 
                     LaunchedEffect(dragCell) {
                         while (dragCell != null && isActive) {
-                            val gridTop = gridOrigin.value.y - homeOrigin.value.y
-                            val y = dragPos.y
-                            if (y < gridTop + with(density) { 56.dp.toPx() }) homeScroll.scrollBy(-20f)
-                            else if (y > homeSize.value.height - with(density) { 90.dp.toPx() }) homeScroll.scrollBy(20f)
+                            if (!dragOverZone) {
+                                val gridTop = gridOrigin.value.y - homeOrigin.value.y
+                                val y = dragPos.y
+                                if (y < gridTop + with(density) { 56.dp.toPx() }) homeScroll.scrollBy(-20f)
+                                else if (y > homeSize.value.height - with(density) { 120.dp.toPx() }) homeScroll.scrollBy(20f)
+                            }
                             delay(16)
                         }
                     }
@@ -662,16 +744,39 @@ fun HomeScreen(navController: NavController) {
                                                         dragSourceSlot = i
                                                         dragPos = globalPos - homeOrigin.value
                                                         targetSlot = i
+                                                        dragOverZone = false
+                                                        dropZonePos.value = Offset.Zero
+                                                        dropZoneSize.value = IntSize.Zero
                                                     },
                                                     onMove = { delta ->
                                                         dragPos += delta
-                                                        targetSlot = targetAt(dragPos)
+                                                        val over = isOverDropZone(dragPos)
+                                                        if (over && !dragOverZone) {
+                                                            homeHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        }
+                                                        dragOverZone = over
+                                                        targetSlot = if (over) null else targetAt(dragPos)
                                                     },
                                                     onEnd = {
-                                                        if (dragCell != null) performDrop(dragSourceSlot, targetSlot)
+                                                        val dc = dragCell
+                                                        if (dc != null) {
+                                                            if (dc is HomeCell.Folder && dragOverZone) {
+                                                                if (dc.routes.isEmpty()) deleteEmptyFolder(dc.id)
+                                                                else dissolveFolder(dc.id)
+                                                            } else {
+                                                                performDrop(dragSourceSlot, targetSlot)
+                                                            }
+                                                        }
                                                         dragCell = null
                                                         dragSourceSlot = -1
                                                         targetSlot = null
+                                                        dragOverZone = false
+                                                    },
+                                                    onCancel = {
+                                                        dragCell = null
+                                                        dragSourceSlot = -1
+                                                        targetSlot = null
+                                                        dragOverZone = false
                                                     }
                                                 )
                                             }
@@ -685,8 +790,65 @@ fun HomeScreen(navController: NavController) {
             }
         }
 
+        // ── Зона удаления/разгруппировки папки ─────────────────────────────
+        (dragCell as? HomeCell.Folder)?.let { folder ->
+            val isEmpty = folder.routes.isEmpty()
+            val accent = if (isEmpty) AccentRed else Gold
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .fillMaxWidth()
+                    .onGloballyPositioned {
+                        dropZonePos.value = it.positionInRoot()
+                        dropZoneSize.value = it.size
+                    }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (dragOverZone) accent.copy(alpha = 0.20f) else BgCardAlt)
+                    .border(
+                        if (dragOverZone) 2.dp else 1.dp,
+                        if (dragOverZone) accent else accent.copy(alpha = 0.55f),
+                        RoundedCornerShape(14.dp)
+                    )
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (isEmpty) "🗑" else "📂", fontSize = 24.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (isEmpty) {
+                                if (dragOverZone) "ОТПУСТИТЕ — УДАЛИТЬ ПАПКУ" else "УДАЛИТЬ ПАПКУ"
+                            } else {
+                                if (dragOverZone) "ОТПУСТИТЕ — РАЗГРУППИРОВАТЬ" else "РАЗГРУППИРОВАТЬ"
+                            },
+                            color = if (isEmpty) AccentRed else GoldBright,
+                            fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp
+                        )
+                        Text(
+                            if (isEmpty) "Пустая папка «${folder.name}»"
+                            else "Разделы папки «${folder.name}» вернутся на главный",
+                            color = TextSecond, fontSize = 11.sp, lineHeight = 14.sp
+                        )
+                    }
+                }
+            }
+        }
+
         // ── Перетаскиваемая иконка (ghost) ─────────────────────────────────
         dragCell?.let { dc ->
+            val isFolderDrag = dc is HomeCell.Folder
+            val targetCell = targetSlot?.let { slots.getOrNull(it) }
+            val showGridHint = !isFolderDrag || (!dragOverZone && targetSlot != null && targetSlot != dragSourceSlot)
+            if (showGridHint) {
+                Box(
+                    Modifier.align(Alignment.BottomCenter)
+                        .padding(start = 16.dp, end = 16.dp, bottom = if (isFolderDrag) 104.dp else 24.dp)
+                        .clip(RoundedCornerShape(20.dp)).background(BgCardAlt)
+                        .border(1.dp, Gold, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(dropHint(dc, targetCell), color = GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+            }
             Box(
                 Modifier
                     .offset { IntOffset((dragPos.x - ghostHalfPx).roundToInt(), (dragPos.y - ghostHalfPx).roundToInt()) }
@@ -700,14 +862,6 @@ fun HomeScreen(navController: NavController) {
                     is HomeCell.App -> Icon(dc.item.icon, null, tint = dc.item.accentColor, modifier = Modifier.size(30.dp))
                     is HomeCell.Folder -> Text("📁", fontSize = 24.sp)
                 }
-            }
-            val targetCell = targetSlot?.let { slots.getOrNull(it) }
-            Box(
-                Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                    .clip(RoundedCornerShape(20.dp)).background(BgCardAlt)
-                    .border(1.dp, Gold, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                Text(dropHint(dc, targetCell), color = GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }
 
@@ -745,7 +899,9 @@ fun HomeScreen(navController: NavController) {
         onDismiss = { showSettings = false },
         onGroup = { showSettings = false; createGroup() },
         onSize = { showSettings = false; showSize = true },
-        onHelpAbout = { showSettings = false; showHelpAbout = true }
+        onHelpAbout = { showSettings = false; showHelpAbout = true },
+        hiddenTabs = hiddenTabs,
+        onRestoreHidden = { route -> restoreHiddenRoute(route) }
     )
     if (showThemes) ThemePickerDialog(onDismiss = { showThemes = false })
     if (showHelpAbout) HelpAboutDialog(
@@ -785,7 +941,7 @@ private fun HelpAboutDialog(onDismiss: () -> Unit, onReset: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             if (tab == 0) {
                 Text(
-                    "ГЛАВНЫЙ ЭКРАН\n" + "• Долгое нажатие на иконку — взять и перетащить.\n" + "• Отпустить на свободном месте — переместить / изменить порядок.\n" + "• Иконка на иконку — создать группу из двух разделов.\n" + "• Иконка на папку — добавить раздел в папку.\n" + "• Папка на папку — объединить группы; внутри папки «✕» возвращает раздел на главный, долгое нажатие меняет порядок.\n" + "• Кнопка «⚙» → «Создать группу» — новая пустая папка.\n" + "• Кнопка «✎» в папке — переименовать или разгруппировать.\n" + "\n" + "РАЗДЕЛЫ\n" + "• Резьбы: ГОСТ 24705/16093, ISO 965-1; отверстия — ГОСТ 19257-73.\n" + "• Допуски: ISO 286 / ГОСТ 25346, отдельные степени точности отверстия и вала.\n" + "• УДГ: простое, угловое и дифференциальное деление (N=40 по умолчанию).\n" + "• Шлифование: скорость круга и частота ЧП, профили станков (3Г71, 3Л722, свои).\n" + "• Пластины, режимы резания, вес, стали, конвертер — справочные расчёты.\n" + "\n" + "ТЕМЫ И РАЗМЕР\n" + "• Кнопка «◐» слева вверху — выбор темы оформления.\n" + "• Кнопка «⚙» справа вверху — размер иконок/текста, группа, справка.",
+                    "ГЛАВНЫЙ ЭКРАН\n" + "• Долгое нажатие на иконку — взять и перетащить.\n" + "• Отпустить на свободном месте — переместить / изменить порядок.\n" + "• Иконка на иконку — создать группу из двух разделов.\n" + "• Иконка на папку — добавить раздел в папку.\n" + "• Папка на папку — объединить группы; внутри папки «✕» возвращает раздел на главный, долгое нажатие меняет порядок. Папку можно перетащить в зону внизу экрана: «Удалить папку» или «Разгруппировать».\n" + "• Кнопка «⚙» → «Создать группу» — новая пустая папка.\n" + "• Кнопка «✎» в папке — переименовать, разгруппировать или удалить пустую папку. Кнопка «⚙» → «Скрытые разделы» — вернуть вкладки, которых нет на главном.\n" + "\n" + "РАЗДЕЛЫ\n" + "• Резьбы: ГОСТ 24705/16093, ISO 965-1; отверстия — ГОСТ 19257-73.\n" + "• Допуски: ISO 286 / ГОСТ 25346, отдельные степени точности отверстия и вала.\n" + "• УДГ: простое, угловое и дифференциальное деление (N=40 по умолчанию).\n" + "• Шлифование: скорость круга и частота ЧП, профили станков (3Г71, 3Л722, свои).\n" + "• Пластины, режимы резания, вес, стали, конвертер — справочные расчёты.\n" + "\n" + "ТЕМЫ И РАЗМЕР\n" + "• Кнопка «◐» слева вверху — выбор темы оформления.\n" + "• Кнопка «⚙» справа вверху — размер, группа, «Скрытые разделы», справка.",
                     color = TextSecond, fontSize = 13.sp, lineHeight = 19.sp
                 )
                 Spacer(Modifier.height(12.dp))
@@ -862,7 +1018,10 @@ private fun SettingsDialog(
     onGroup: () -> Unit,
     onSize: () -> Unit,
     onHelpAbout: () -> Unit,
+    hiddenTabs: List<HiddenTab>,
+    onRestoreHidden: (String) -> Unit,
 ) {
+    var hiddenExpanded by rememberSaveable { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)
@@ -874,6 +1033,41 @@ private fun SettingsDialog(
             HorizontalDivider(color = GoldDark)
             Spacer(Modifier.height(10.dp))
             SettingRow("＋  Создать группу", "Новая папка на главном экране") { onGroup() }
+            SettingRow(
+                "👁  Скрытые разделы" + if (hiddenTabs.isNotEmpty()) " (${hiddenTabs.size})" else "",
+                when {
+                    hiddenTabs.isEmpty() -> "Все разделы отображаются на главном экране"
+                    hiddenExpanded -> "Нажмите, чтобы свернуть список"
+                    else -> "Вкладки не на главном экране — нажмите, чтобы раскрыть"
+                }
+            ) { if (hiddenTabs.isNotEmpty()) hiddenExpanded = !hiddenExpanded }
+            if (hiddenExpanded && hiddenTabs.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    hiddenTabs.forEach { ht ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(BgDeep)
+                                .border(1.dp, GoldDark, RoundedCornerShape(8.dp))
+                                .clickable { onRestoreHidden(ht.item.route) }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(ht.item.icon, null, tint = ht.item.accentColor, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(ht.item.title, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (ht.folderName != null) "в папке «${ht.folderName}»" else "не на главном экране",
+                                    color = TextDim, fontSize = 11.sp
+                                )
+                            }
+                            Text("ВЕРНУТЬ →", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             SettingRow("Aa  Размер иконок и текста", "Крупнее для слабого зрения") { onSize() }
             SettingRow("❓  Справка и о программе", "Инструкция, автор, версия, ссылки") { onHelpAbout() }
             Spacer(Modifier.height(12.dp))
@@ -967,7 +1161,8 @@ private fun DragIconCell(
     onTap: () -> Unit,
     onStart: (Int, HomeCell, Offset) -> Unit,
     onMove: (Offset) -> Unit,
-    onEnd: () -> Unit
+    onEnd: () -> Unit,
+    onCancel: () -> Unit
 ) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     val haptic = LocalHapticFeedback.current
@@ -985,7 +1180,7 @@ private fun DragIconCell(
                     },
                     onDrag = { change, dragAmount -> change.consume(); onMove(dragAmount) },
                     onDragEnd = { onEnd() },
-                    onDragCancel = { onEnd() }
+                    onDragCancel = { onCancel() }
                 )
             }
             .clickable(enabled = cell != null) { onTap() }
@@ -1094,7 +1289,12 @@ private fun FolderEditDialog(
                     .border(1.dp, AccentRed, RoundedCornerShape(8.dp))
                     .clickable(onClick = onDissolve).padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center
-            ) { Text("РАЗГРУППИРОВАТЬ (вернуть разделы на главный)", color = AccentRed, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+            ) {
+                Text(
+                    if (folder.routes.isEmpty()) "УДАЛИТЬ ПУСТУЮ ПАПКУ" else "РАЗГРУППИРОВАТЬ (вернуть разделы на главный)",
+                    color = AccentRed, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(BgCardAlt)

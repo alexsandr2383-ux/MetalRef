@@ -21,8 +21,8 @@ android {
         applicationId = "com.metalref.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 46
-        versionName = "5.4"
+        versionCode = 47
+        versionName = "5.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
